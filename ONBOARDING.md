@@ -4,6 +4,12 @@ Written to be followed start to finish by someone who has not done it before. Th
 document is the one that produced its "what actually got stuck" section; treat that section as part of
 the instructions.
 
+The second run was a standard-library Python CLI with two console scripts and no service
+(`tcx-utilities`). It added the Python entries below, and the epic that ran it is the worked example
+rather than a restatement of the run here: [SCRUM-424](https://nehes.atlassian.net/browse/SCRUM-424),
+whose comments record each ticket as it landed. That tracker is private; the tickets are fuller than any
+summary of them in this guide could be.
+
 You need: write access to your own repository, and read access to this one. Nothing else — no package
 registry, no bot, no service.
 
@@ -63,6 +69,12 @@ Pick your stack from `profiles/`, fill the parameters, list the files your tools
   placeholder, not an answer.
 - A parameter above the manifest's floor is allowed and encouraged. Below it, `check` refuses.
 - `targets` is the list of files the tools read, not a fixed set: add one line when you adopt a tool.
+- `frontend_coverage` is the trap in a copy with no frontend: leaving it out of `params` does not leave it
+  unset — the core renders its `85` default — so the tests rule would claim a frontend gate that cannot
+  exist here, and setting `backend_coverage` alone does not fix it. An override is the wrong tool for
+  this: an override replaces a rule you disagree with, and nobody disagrees with this one, the
+  placeholder simply has no value for a repository without a frontend. Report it upstream and keep the
+  bare number in `.rules/local/` until the core can leave a gate it was not given unrendered.
 
 ## 4. Pin and render
 
@@ -106,6 +118,25 @@ four gates. Nothing else is required; the core rules read it as text.
 point at. Propose the file upstream as `profiles/<stack>.md`; when it lands, `sync` replaces yours and the
 warning goes away. Keep anything you added beyond the gates in `.rules/local/`, which never gets
 overwritten.
+
+### The case that sent us here: a standard-library Python CLI
+
+`manifest.json` at v0.1.0 ships `python-fastapi`, `node-react`, `python-react` and `generic`. Both Python
+profiles assume more than a CLI: `python-fastapi` names a service with an HTTP surface, and
+`python-react` assumes a frontend beside it. A package that ships two console scripts and no service fits
+neither, and copying `python-fastapi` would make its own gates claim a frontend coverage floor that
+nothing here can satisfy.
+
+The expected step is the hand-written file above, headed `<!-- profile: python-cli -->` so that it says
+what it is and not only what it contains, with `ruff check . && ruff format --check .`, `pytest --cov`,
+`pip-audit -r requirements-dev.txt` and `python scripts/rules.py check` as the gates and a short note on
+what a test in this stack is allowed to touch. Run `check` before you write it, and expect
+`no stack profile for 'python-cli'`; run it again after, where the hand-written warning is the only
+output.
+
+Propose the file upstream as `profiles/python-cli.md`, with `manifest.json` gaining the name in the same
+change, and re-pin once the tag lands. Until then the warning is expected: record it in `.rules/local/`
+with the ticket that will remove it, so the next reader does not try to fix it.
 
 ## 7. Add a rule of your own
 
@@ -158,6 +189,8 @@ The friction, recorded so the instructions above can absorb it:
 | First override | the entry was written without `approved`, and the file looked fine in the editor | `check` fails without the approval link, and the provenance line is rendered where the agents read it |
 | Updating | the hash in `base_sha` was forgotten, so nothing warned when the rule changed upstream | `base_sha` is required, and a mismatch prints the warning on every `sync` |
 | Editing | a reviewer "fixed" a typo in `.rules/core/02-tests.md` | the check fails on a vendored edit; the typo goes upstream, which is the point |
+| Copying the generator | `ruff check` failed on the vendored `scripts/rules.py` over RUF100 for its own `# noqa: S603`, because `S603` is not in ruff's default rule set | enable the rule set the copy advertises in its `ruff.toml` (as `wind-map` does) instead of editing the vendored file, and tell upstream: the `noqa` is correct only once `S` is on |
+| Branch shape | the release and the integration branch sat at the same commit after a fast-forward, and the history used a lowercase project key and no pull requests, which reads as drift | say it in the copy's `CONTRIBUTING.md` as pre-convention history, name the ticket the convention starts at, and keep new commits in the form the core rules state |
 
 ## What the repository must do for itself
 
