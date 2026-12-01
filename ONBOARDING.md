@@ -4,6 +4,12 @@ Written to be followed start to finish by someone who has not done it before. Th
 document is the one that produced its "what actually got stuck" section; treat that section as part of
 the instructions.
 
+The second run was a standard-library Python CLI with two console scripts and no service
+(`tcx-utilities`). It added the Python entries below, and the epic that ran it is the worked example
+rather than a restatement of the run here: [SCRUM-424](https://nehes.atlassian.net/browse/SCRUM-424),
+whose comments record each ticket as it landed. That tracker is private; the tickets are fuller than any
+summary of them in this guide could be.
+
 You need: write access to your own repository, and read access to this one. Nothing else — no package
 registry, no bot, no service.
 
@@ -63,6 +69,14 @@ Pick your stack from `profiles/`, fill the parameters, list the files your tools
   placeholder, not an answer.
 - A parameter above the manifest's floor is allowed and encouraged. Below it, `check` refuses.
 - `targets` is the list of files the tools read, not a fixed set: add one line when you adopt a tool.
+- `coverage-gates` is what keeps a gate you do not have out of your own rules. Up to v0.1.0 the core
+  printed both thresholds for every copy, so a repository with no frontend was told to keep an
+  `{frontend_coverage}` of 85 — the manifest default — for a gate it cannot have, and leaving the
+  parameter out did not help, because the default is what got printed. From v0.2.0 the core names the
+  parameter each declared gate reads and every profile states its gates in a `coverage-gates` line, so
+  a copy sets only its own. Pin a tag that ships it. On an older tag, say the mismatch in
+  `.rules/local/` rather than writing an override: an override replaces a rule you disagree with, and
+  nobody disagrees with this one.
 
 ## 4. Pin and render
 
@@ -106,6 +120,23 @@ four gates. Nothing else is required; the core rules read it as text.
 point at. Propose the file upstream as `profiles/<stack>.md`; when it lands, `sync` replaces yours and the
 warning goes away. Keep anything you added beyond the gates in `.rules/local/`, which never gets
 overwritten.
+
+### The case that sent us here: a standard-library Python CLI
+
+The second run had to hand-write this file, and v0.2.0 ships the result as `profiles/python-cli.md`
+(SCRUM-434). If that is what you have — one distribution, a console script in `[project.scripts]`, no
+service and no container image — set `"stack": "python-cli"` and skip the rest of this section. Its
+gates are `ruff check . && ruff format --check .`, `pytest --cov` with `fail_under` in `.coveragerc`, and
+`python -m build && pip install dist/*.whl`, and it declares `<!-- coverage-gates: backend -->`, so
+`backend_coverage` is the threshold you set and no frontend gate is claimed in your rules at all.
+
+On a tag older than that, hand-write the file the way this run did: headed `<!-- profile: python-cli -->`
+so it says what it is and not only what it contains, with the same gates, and with a
+`<!-- coverage-gates: backend -->` line beside the header — the line is the profile stating which gates
+it has, because the core names the parameter each declared gate reads from `rules.json`. Then propose it
+upstream as `profiles/python-cli.md` with `manifest.json` gaining the name, and re-pin when the tag
+lands. That is exactly how this one arrived, and the hand-written warning is what you live with until it
+does.
 
 ## 7. Add a rule of your own
 
@@ -158,6 +189,9 @@ The friction, recorded so the instructions above can absorb it:
 | First override | the entry was written without `approved`, and the file looked fine in the editor | `check` fails without the approval link, and the provenance line is rendered where the agents read it |
 | Updating | the hash in `base_sha` was forgotten, so nothing warned when the rule changed upstream | `base_sha` is required, and a mismatch prints the warning on every `sync` |
 | Editing | a reviewer "fixed" a typo in `.rules/core/02-tests.md` | the check fails on a vendored edit; the typo goes upstream, which is the point |
+| Coverage gates | the tests rule told every copy to keep an 85 frontend gate, including a repository with no frontend, because an absent parameter rendered its default | v0.2.0 names the parameter each gate reads and has every profile declare its `coverage-gates`, so a copy is told about the gates it has (step 3) |
+| Copying the generator | `ruff check` failed on the vendored `scripts/rules.py` over RUF100 for its own `# noqa: S603`, because `S603` is not in ruff's default rule set | enable the rule set the copy advertises in its `ruff.toml` (as `wind-map` does) instead of editing the vendored file, and tell upstream: the `noqa` is correct only once `S` is on |
+| Branch shape | the release and the integration branch sat at the same commit after a fast-forward, and the history used a lowercase project key and no pull requests, which reads as drift | say it in the copy's `CONTRIBUTING.md` as pre-convention history, name the ticket the convention starts at, and keep new commits in the form the core rules state |
 
 ## What the repository must do for itself
 
