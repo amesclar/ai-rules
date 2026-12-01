@@ -106,3 +106,4 @@ echo "<!-- edited -->" >> .rules/core/02-tests.md
 python scripts/rules.py check   # FAIL vendored core edited by hand: 02-tests.md
 git checkout .rules/core/02-tests.md
 ```
+
