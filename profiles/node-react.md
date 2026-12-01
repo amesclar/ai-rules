@@ -1,4 +1,5 @@
 <!-- profile: node-react -->
+<!-- coverage-gates: frontend -->
 # Stack profile: Node with React
 
 Supplies the commands the stack-blind rules leave to "your gates", for a front end built with Node and

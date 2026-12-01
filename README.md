@@ -32,6 +32,7 @@ ai-rules/
 │   └── 05-release.md              one version source, notes, tags, dependency updates
 ├── profiles/
 │   ├── python-fastapi.md          Python service: ruff, pytest, pip-compile, Trivy
+│   ├── python-cli.md              Python command-line tool: ruff, pytest, build and install
 │   ├── node-react.md              React front end: eslint, tsc, vitest, npm audit
 │   ├── python-react.md            both in one repository
 │   └── generic.md                 no toolchain named: the four gates, written by the group

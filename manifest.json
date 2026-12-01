@@ -1,8 +1,8 @@
 {
-  "version": "0.1.0",
+  "version": "0.2.0",
   "generator": "0.1.0",
   "core": ["01-git.md", "02-tests.md", "03-docs.md", "04-review.md", "05-release.md"],
-  "profiles": ["python-fastapi", "node-react", "python-react", "generic"],
+  "profiles": ["python-fastapi", "python-cli", "node-react", "python-react", "generic"],
   "overridable": ["docs", "release", "review", "tests"],
   "params": {
     "project_key": {
@@ -34,13 +34,13 @@
       "type": "integer",
       "min": 80,
       "default": 85,
-      "description": "The backend coverage gate. A copy may raise it, never lower it below the floor."
+      "description": "The backend coverage gate, for a profile whose coverage-gates line declares one. A copy may raise it, never lower it below the floor. A copy with no backend gate does not set it."
     },
     "frontend_coverage": {
       "type": "integer",
       "min": 80,
       "default": 85,
-      "description": "The frontend coverage gate. A copy may raise it, never lower it below the floor."
+      "description": "The frontend coverage gate, for a profile whose coverage-gates line declares one. A copy may raise it, never lower it below the floor. A copy with no frontend gate does not set it."
     },
     "file_size": {
       "type": "integer",
