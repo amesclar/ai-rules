@@ -1,0 +1,28 @@
+name: scratch assemble onboarding
+
+on:
+  push:
+    paths:
+      - ".scratch-onb/part*.txt"
+
+permissions:
+  contents: write
+
+jobs:
+  assemble:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feature/SCRUM-438-onboarding-coverage-gates
+      - name: assemble the parts into ONBOARDING.md
+        run: |
+          for f in 1 2 3; do
+            test -f ".scratch-onb/part$f.txt" || { echo "part$f missing; nothing to do"; exit 0; }
+          done
+          cat .scratch-onb/part1.txt .scratch-onb/part2.txt .scratch-onb/part3.txt > ONBOARDING.md
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add ONBOARDING.md
+          git commit -m "SCRUM-438: assemble the onboarding text from its parts"
+          git push origin HEAD:feature/SCRUM-438-onboarding-coverage-gates
