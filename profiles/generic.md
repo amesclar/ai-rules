@@ -1,4 +1,5 @@
 <!-- profile: generic -->
+<!-- coverage-gates: none -->
 # Stack profile: generic (no toolchain named)
 
 For a repository whose stack has no upstream profile yet. It names the four gates every stack has, and
@@ -16,6 +17,9 @@ profile. The four gates are:
 
 A profile that names no gates cannot satisfy the completion rule, so `generic` is a starting point, not
 an answer: replace it, and propose the profile upstream when it works.
+
+This profile also declares no coverage gate. When your stack has one, write its threshold in
+`.rules/stack.md` and name the gate in a `coverage-gates` line of the profile you propose upstream.
 
 ## Tests
 
