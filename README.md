@@ -35,6 +35,7 @@ ai-rules/
 │   ├── python-cli.md              Python command-line tool: ruff, pytest, build and install
 │   ├── node-react.md              React front end: eslint, tsc, vitest, npm audit
 │   ├── python-react.md            both in one repository
+│   ├── arduino-uno.md             Arduino Uno sketch: compile at a pin, arduino-lint, host tests
 │   └── generic.md                 no toolchain named: the four gates, written by the group
 ├── manifest.json                  version, profiles, overridable rule ids, parameter schema and floors
 ├── CODEOWNERS                     one maintainer per group; two groups for core/ and manifest.json
