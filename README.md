@@ -81,7 +81,8 @@ ai-rules/
    inventory (`{"skills": ".agents/skills", "hooks": ".kiro/hooks"}`) and carries a `limit`.
 3. `python scripts/rules.py sync` — vendors `core/` and your profile into `.rules/`, writes
    `.rules/upstream.json` (the manifest at the tag, with the sha256 of every vendored file) and renders
-   every target.
+   every target. It is one commit: `rules.json`, `.rules/upstream.json` and the regenerated targets land
+   together, so no revision of the copy names a tag beside files vendored from another one.
 4. `python scripts/rules.py check` — must exit 0. Wire it into CI by calling the reusable workflow:
 
    ```yaml
@@ -159,7 +160,9 @@ policy said "your gates".
 - Any maintainer may propose a rule; `core/` and `manifest.json` need **two approvals from different
   groups** (`CODEOWNERS` plus branch protection), and tags are protected.
 - A copy upgrades by pinning the new tag (`sync vX.Y.Z`), which arrives as a pull request with the rule
-  diff and the regenerated files. Nothing upgrades in place, and a hand-edited vendored file fails the
+  diff and the regenerated files. The pin, `.rules/upstream.json` and the regenerated targets are one
+  commit: the ref is written into every target, so a pin committed without its regeneration fails
+  `check` as an out-of-date file. Nothing upgrades in place, and a hand-edited vendored file fails the
   check instead of forking the rules silently.
 
 The honest limit: each group owns its copy, so a group that deletes the check has removed the guarantee.
