@@ -192,6 +192,18 @@ The friction, recorded so the instructions above can absorb it:
 | Coverage gates | the tests rule told every copy to keep an 85 frontend gate, including a repository with no frontend, because an absent parameter rendered its default | v0.2.0 names the parameter each gate reads and has every profile declare its `coverage-gates`, so a copy is told about the gates it has (step 3) |
 | Copying the generator | `ruff check` failed on the vendored `scripts/rules.py` over RUF100 for its own `# noqa: S603`, because `S603` is not in ruff's default rule set | enable the rule set the copy advertises in its `ruff.toml` (as `wind-map` does) instead of editing the vendored file, and tell upstream: the `noqa` is correct only once `S` is on |
 | Branch shape | the release and the integration branch sat at the same commit after a fast-forward, and the history used a lowercase project key and no pull requests, which reads as drift | say it in the copy's `CONTRIBUTING.md` as pre-convention history, name the ticket the convention starts at, and keep new commits in the form the core rules state |
+| Embedded: no profile | `no stack profile for 'arduino-uno'`; `.rules/stack.md` was hand-written | `profiles/arduino-uno.md` ships it (SCRUM-456); step 6 until you pin it |
+| Embedded: tests | `loop()` reads pins, so the sketch itself is untestable | the logic moves to `src/` with host tests; a mocked pin proves nothing |
+| Embedded: coverage | no host covers the hardware calls, so the floor had no instrument | gcov over `src/`, `backend_coverage` as its floor |
+| Embedded: hardware | pulses, relay and 12 V divider cannot be a CI check | a written bench procedure, a pass criterion each; no gate claimed |
+| Embedded: file size | the entry point must be one file, and was 434 lines | the mark covers `src/`; the sketch stays a thin layer |
+| Embedded: assets | 11.4 MB of images with no rule for them | downsized under `docs/`, evidence kept, rewrite and LFS deferred |
+
+## What an embedded copy can promise
+
+No board on the runner leaves the compile at a pin, `arduino-lint`, `clang-format`, the host suite with
+gcov over `src/` and a tree check; flashing, wiring, button timings and the analogue measurements are a
+bench procedure, never a gate.
 
 ## What the repository must do for itself
 
