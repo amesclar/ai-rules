@@ -72,5 +72,3 @@ The Python suite is this profile's backend gate; its threshold is `backend_cover
   set is complete: a module imported but not declared fails there and nowhere else. For the
   single-module layout, a clean virtual environment with the runtime pins installed and one run on a
   fixture pair is the same check.
-
-Closes #24.
