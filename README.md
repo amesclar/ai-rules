@@ -66,11 +66,11 @@ list](docs/adoption-punch-list.md) and [the readiness scorecard](docs/adoption-s
    ```json
    {
      "upstream": "https://github.com/amesclar/ai-rules",
-     "ref": "v0.1.0",
+     "ref": "vX.Y.Z",
      "stack": "python-fastapi",
      "params": {
-       "project_key": "WIND",
-       "tracker": "Jira",
+       "project_key": "<PROJECT-KEY>",
+       "tracker": "<tracker>",
        "trunk": "develop",
        "release_branch": "master",
        "required_checks": "Backend and Frontend"
@@ -97,7 +97,7 @@ list](docs/adoption-punch-list.md) and [the readiness scorecard](docs/adoption-s
    on: [pull_request, push]
    jobs:
      check:
-       uses: amesclar/ai-rules/.github/workflows/rules-check.yml@v0.1.0
+       uses: amesclar/ai-rules/.github/workflows/rules-check.yml@vX.Y.Z
    ```
 
 5. Make `rules check` a required check on `develop` and `master`. That is the enforcement: the copy is
