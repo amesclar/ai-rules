@@ -1,5 +1,5 @@
 {
-  "version": "0.2.0",
+  "version": "0.2.1",
   "generator": "0.1.0",
   "core": ["01-git.md", "02-tests.md", "03-docs.md", "04-review.md", "05-release.md"],
   "profiles": ["python-fastapi", "python-cli", "node-react", "python-react", "arduino-uno", "generic"],
