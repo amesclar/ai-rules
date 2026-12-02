@@ -5,6 +5,9 @@
 # does not run it here, so the invariant the generator assumes and never verifies is what is checked:
 # `manifest.json` is the authority on which core files and profiles a copy receives, `core/` and
 # `profiles/*.md` are what actually ships, and nothing keeps the two lists in step.
+#
+# `main` requires this check of everyone, administrators included: a pull request merges with it
+# green or not at all, and no review is required, so a green check is the whole gate.
 name: Rules
 
 on:
