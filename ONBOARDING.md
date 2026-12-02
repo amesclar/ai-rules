@@ -3,19 +3,24 @@
 Written to be followed start to finish by someone who has not done it before. The first run of this
 document is the one that produced its "what actually got stuck" section; treat that section as part of
 the instructions.
-
 The second run was a standard-library Python CLI with two console scripts and no service
 (`tcx-utilities`). It added the Python entries below, and the epic that ran it is the worked example
 rather than a restatement of the run here: [SCRUM-424](https://nehes.atlassian.net/browse/SCRUM-424),
-whose comments record each ticket as it landed. That tracker is private; the tickets are fuller than any
+whose comments record each ticket as it landed.
+That tracker is private; the tickets are fuller than any
 summary of them in this guide could be.
+
+The third run took an older Python repository, `rt-data-validation`, from its first generation to this
+rule set ([SCRUM-459](https://nehes.atlassian.net/browse/SCRUM-459)). It added the single-module layout
+to the Python profile and the rows at the end of the friction section.
 
 You need: write access to your own repository, and read access to this one. Nothing else — no package
 registry, no bot, no service.
 
 ## 1. Look before you copy
 
-Read `manifest.json` and one core file. You are copying text you will be expected to keep, and the point
+Read `manifest.json` and one core file.
+You are copying text you will be expected to keep, and the point
 of the split is that only part of it is yours to change.
 
 - `core/` is policy. It applies to you almost as it stands; the `{placeholders}` are filled by your
@@ -39,7 +44,6 @@ chmod +x scripts/rules.py
 
 The generator is code inside your repository: review it, and pin your upgrade of it to a pull request
 of its own. It is the one file whose update is not part of the rule diff.
-
 ## 3. Write `rules.json`
 
 Pick your stack from `profiles/`, fill the parameters, list the files your tools read.
@@ -64,7 +68,6 @@ Pick your stack from `profiles/`, fill the parameters, list the files your tools
   "overrides": []
 }
 ```
-
 - `project_key` is required; the rest have defaults, which you should override — a default is a
   placeholder, not an answer.
 - A parameter above the manifest's floor is allowed and encouraged. Below it, `check` refuses.
@@ -94,7 +97,6 @@ approve.
 ```bash
 python scripts/rules.py check   # must print OK and exit 0
 ```
-
 Add the workflow from `README.md` (`.github/workflows/rules.yml`) and make `rules check` a required
 check on your integration and release branches. From here on, a hand edit to a generated file or a
 vendored core file fails CI, and so does an override without an approval link.
@@ -114,28 +116,36 @@ the policy knows what your gate commands are, and a profile that invented them w
 
 Write `.rules/stack.md` yourself, starting from `profiles/generic.md`, with a `## Gates` section holding
 the exact commands — for example `make build && make test && make lint` — and a line for each of the
-four gates. Nothing else is required; the core rules read it as text.
+four gates.
+Nothing else is required; the core rules read it as text.
 
 `check` accepts it (with a warning that it is hand-written) and the completion rule now has something to
 point at. Propose the file upstream as `profiles/<stack>.md`; when it lands, `sync` replaces yours and the
 warning goes away. Keep anything you added beyond the gates in `.rules/local/`, which never gets
 overwritten.
 
-### The case that sent us here: a standard-library Python CLI
+### The case that sent us here: a Python CLI
 
 The second run had to hand-write this file, and v0.2.0 ships the result as `profiles/python-cli.md`
 (SCRUM-434). If that is what you have — one distribution, a console script in `[project.scripts]`, no
 service and no container image — set `"stack": "python-cli"` and skip the rest of this section. Its
 gates are `ruff check . && ruff format --check .`, `pytest --cov` with `fail_under` in `.coveragerc`, and
-`python -m build && pip install dist/*.whl`, and it declares `<!-- coverage-gates: backend -->`, so
+a wheel build followed by an install, and it declares `<!-- coverage-gates: backend -->`, so
 `backend_coverage` is the threshold you set and no frontend gate is claimed in your rules at all.
+
+A CLI can also be one module at the repository root with `requirements.in` compiled into
+`requirements.txt`, no `pyproject.toml`, no wheel and no console script to install — that is the third
+run's shape, and v0.2.2 names it as the profile's second layout. The lint and test commands are the
+same; the build gate is the module run on a checked-in fixture pair, because there is no artifact to
+install, and the dependency audit runs against the compiled dev pins.
 
 On a tag older than that, hand-write the file the way this run did: headed `<!-- profile: python-cli -->`
 so it says what it is and not only what it contains, with the same gates, and with a
 `<!-- coverage-gates: backend -->` line beside the header — the line is the profile stating which gates
 it has, because the core names the parameter each declared gate reads from `rules.json`. Then propose it
 upstream as `profiles/python-cli.md` with `manifest.json` gaining the name, and re-pin when the tag
-lands. That is exactly how this one arrived, and the hand-written warning is what you live with until it
+lands.
+That is exactly how this one arrived, and the hand-written warning is what you live with until it
 does.
 
 ## 7. Add a rule of your own
@@ -145,7 +155,8 @@ printf '# Our rules\n\n- Every migration is reversible.\n' > .rules/group/migrat
 python scripts/rules.py render
 ```
 
-It appears in every target after the core and the profile. No approval is needed: it is your group's
+It appears in every target after the core and the profile.
+No approval is needed: it is your group's
 rule, in your copy, reviewed by your reviewers.
 
 ## 8. Override a rule, once, with permission
@@ -174,7 +185,8 @@ rule, `sync` warns and the override comes back for review.
 ## 9. Keep it current
 
 Schedule the update workflow (`README.md`) or run `sync vX.Y.Z` by hand after a tag. Either way it
-arrives as a pull request whose diff is the rule change. Review it as one.
+arrives as a pull request whose diff is the rule change.
+Review it as one.
 
 ## What actually got stuck on the first onboarding
 
@@ -198,6 +210,20 @@ The friction, recorded so the instructions above can absorb it:
 | Embedded: hardware | pulses, relay and 12 V divider cannot be a CI check | a written bench procedure, a pass criterion each; no gate claimed |
 | Embedded: file size | the entry point must be one file, and was 434 lines | the mark covers `src/`; the sketch stays a thin layer |
 | Embedded: assets | 11.4 MB of images with no rule for them | downsized under `docs/`, evidence kept, rewrite and LFS deferred |
+
+## What actually got stuck on the third onboarding
+
+The `rt-data-validation` run, recorded the same way:
+
+| Where | What happened | What changed |
+| :--- | :--- | :--- |
+| Default branch | the copy's default branch was the release branch, and it still held the superseded first generation, so a clone landed on a tree this guide does not describe | say in `.rules/local/trunk.md` which branch is the trunk, move the default branch to it first, and advance the release branch by pull request before tagging |
+| Python profile, single module | the copy is one root module with two compiled pin files, no `pyproject.toml` and no console script, so the profile's only build gate did not apply | v0.2.2 names both layouts and gives the single-module build gate as a run on a fixture pair (step 6) |
+| Pins a profile does not mention | the copy pins the runtime, and the container installed from those pins while the profile said the standard library was enough | the single-module layout makes the compiled pair the runtime and the dev pair the toolchain, and a test that recompiles both is the drift check |
+| Gates that needed a container | the tool ran end to end only inside the image, which the ticket retired, so no gate proved the script starts | the gates run in a virtual environment, CI installs the dev pins, and no image is claimed |
+| Shell wrapper | the wrapper used a GNU-only flag, hardcoded the log directory and claimed a failure file nothing wrote | forward the directory to the tool's own pairing and keep the wrapper portable |
+| Branch protection with one maintainer | a required review on a repository with one maintainer blocks every merge | keep the review requirement and leave the admin bypass available, recording that it is the only bypass |
+| Code scanning | default setup was not configured and the action's previous major is deprecated in December 2026 | an advanced-setup workflow on the current major, whose check name is recorded in `required_checks` |
 
 ## What an embedded copy can promise
 
