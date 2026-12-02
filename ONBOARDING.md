@@ -47,11 +47,11 @@ Pick your stack from `profiles/`, fill the parameters, list the files your tools
 ```json
 {
   "upstream": "https://github.com/<org>/ai-rules",
-  "ref": "v0.1.0",
+  "ref": "vX.Y.Z",
   "stack": "python-fastapi",
   "params": {
-    "project_key": "WIND",
-    "tracker": "Jira",
+    "project_key": "<PROJECT-KEY>",
+    "tracker": "<tracker>",
     "trunk": "develop",
     "release_branch": "master",
     "required_checks": "Backend and Frontend",
