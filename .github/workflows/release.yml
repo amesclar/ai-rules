@@ -4,6 +4,9 @@
 # syncs text nobody released: `main` was three commits past v0.2.0 before v0.2.1 existed. Nothing here
 # invents a version. A push that leaves the version alone leaves the tag alone, so this is safe on
 # every merge; bump the version and that merge becomes the release.
+#
+# The identity has to be set here: a runner has none, and `git tag -a` refuses without one, which is
+# how the first run after this workflow merged failed instead of cutting v0.2.1.
 name: Release
 
 on:
@@ -27,6 +30,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           version="$(python -c 'import json; print(json.load(open("manifest.json"))["version"])')"
           tag="v${version}"
           echo "manifest.json declares ${version}"
