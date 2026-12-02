@@ -1,0 +1,17 @@
+# Action pins are the only dependency this repository has, and a pinned SHA is only as good as the bot
+# that moves it. Weekly, grouped minor and patch bumps, five open at once: a queue nobody reads is the
+# same as no queue. A major version stays on its own, because a breaking change deserves its own review
+# even when the check is green.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: "rules"
+    open-pull-requests-limit: 5
+    groups:
+      actions-minor-and-patch:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
