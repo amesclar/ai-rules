@@ -6,6 +6,9 @@
 # `manifest.json` is the authority on which core files and profiles a copy receives, `core/` and
 # `profiles/*.md` are what actually ships, and nothing keeps the two lists in step.
 #
+# The README tree names the profiles too - a third copy of the same list - so the step below reads it
+# and compares it as well.
+#
 # `main` requires this check of everyone, administrators included: a pull request merges with it
 # green or not at all, and no review is required, so a green check is the whole gate. `strict` is off
 # on purpose: the check reads the file lists, so a green run on an older base is still a true one, and
@@ -32,7 +35,7 @@ jobs:
       - name: The manifest agrees with the files it ships
         run: |
           python - <<'PY'
-          import json, pathlib, sys
+          import json, pathlib, re, sys
 
           root = pathlib.Path(".")
           manifest = json.loads((root / "manifest.json").read_text())
@@ -54,8 +57,28 @@ jobs:
           for name in sorted(shipped - listed):
               errors.append(f"profiles/{name}.md ships but manifest.json does not list it")
 
+          readme = root / "README.md"
+          lines = readme.read_text().splitlines() if readme.is_file() else []
+          start = next((i for i, line in enumerate(lines) if line.startswith("├── profiles/")), None)
+          if start is None:
+              errors.append("README.md has no `├── profiles/` tree line to read the profile list from")
+          else:
+              tree = []
+              for line in lines[start + 1:]:
+                  if line.startswith(("├──", "└──")):
+                      break
+                  match = re.match(r"^│\s+[├└]── ([a-z0-9][a-z0-9-]*)\.md\b", line)
+                  if match:
+                      tree.append(match.group(1))
+              for name in sorted(set(tree) - listed):
+                  errors.append(f"README.md names profiles/{name}.md but manifest.json does not list it")
+              for name in sorted(listed - set(tree)):
+                  errors.append(f"manifest.json lists the profile '{name}' but the README tree does not")
+              if len(tree) != len(set(tree)):
+                  errors.append("the README tree names a profile twice")
+
           if errors:
               print("\n".join(errors))
               sys.exit(1)
-          print(f"manifest.json v{version}: {len(manifest.get('core', []))} core files and {len(listed)} profiles agree with disk")
+          print(f"manifest.json v{version}: {len(manifest.get('core', []))} core files and {len(listed)} profiles agree with disk and the README tree")
           PY
