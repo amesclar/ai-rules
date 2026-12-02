@@ -170,7 +170,8 @@ opt-in at the organisation level and invisible to the copy.
 ## Changing these rules
 
 1. A ticket, a branch, a pull request — the same discipline these rules describe.
-2. Edit `core/` or a profile, bump the relevant part of `manifest.json` when a parameter or a profile
-   changes, and run `python scripts/rules.py check` in a consumer pinned to this branch to prove the
-   change renders.
+2. Edit `core/` or a profile. Listing a profile is one commit touching `manifest.json`,
+   `profiles/<stack>.md` and the README tree; `rules check` fails when the tree and the manifest disagree.
+   Bump the relevant part of `manifest.json` when a parameter or a profile changes, and run
+   `python scripts/rules.py check` in a consumer pinned to this branch to prove the change renders.
 3. Two approvals from different groups, then a tag. A copy picks it up on its own schedule, never before.
