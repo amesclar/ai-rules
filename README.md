@@ -47,8 +47,15 @@ ai-rules/
 │       ├── rules-update.yml       the reusable job that opens "rules: update to vX.Y.Z"
 │       ├── rules-smoke.yml        the tag smoke test: a scratch consumer syncs and checks the tag
 │       └── release.yml            tags the version manifest.json declares, once it is on main
-└── ONBOARDING.md                  step by step, plus what the first onboarding got stuck on
+├── ONBOARDING.md                  step by step, plus what the first onboarding got stuck on
+└── docs/                          the case for adopting this: pitch, punch list, scorecard
 ```
+
+## Making the case
+
+Three pages in [`docs/`](docs/README.md) make the argument for requiring these rules and keep it
+honest afterwards: [the pitch](docs/adoption-pitch.md), [the first-30-days punch
+list](docs/adoption-punch-list.md) and [the readiness scorecard](docs/adoption-scorecard.md).
 
 ## Copying it into a repository
 
