@@ -1,0 +1,128 @@
+# The tag smoke test (SCRUM-490).
+#
+# v0.2.1's release.yml failed on its first run and a person noticed. A tag that breaks `sync` or
+# `check` for every consumer would be found the same way, one repository at a time. So the tag the
+# release job cuts is exercised immediately: a scratch consumer copies the generator, points
+# `rules.json` at this repository and that tag, and runs `sync` and `check` there.
+#
+# The generator comes from wind-map, pinned to a commit. This repository ships rules, not the generator,
+# and a copy vendors `scripts/rules.py` from a repository that already has it, so the smoke test borrows
+# it the same way. Pinning the commit keeps a red run a statement about the tag rather than about
+# wind-map's main branch that day; moving the pin is a change to this workflow like any other.
+#
+# The run fails; the tag is left alone. The release already exists, and the point is to know within
+# minutes, not to pretend a pushed tag can be un-pushed.
+name: Rules smoke test
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: The tag to sync, as vMAJOR.MINOR.PATCH
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+env:
+  GENERATOR_REPOSITORY: https://github.com/amesclar/wind-map
+  # wind-map's scripts/rules.py, the 0.1.0 generator version manifest.json declares.
+  GENERATOR_COMMIT: dc8c521d320688acdda1f6a1fabfd709446a9b07
+
+jobs:
+  smoke:
+    name: Sync a scratch consumer from the tag
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Resolve the tag
+        id: tag
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          tag="${INPUT_TAG:-${GITHUB_REF_NAME}}"
+          if ! printf '%s' "$tag" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$'; then
+            echo "::error::'${tag}' is not a vMAJOR.MINOR.PATCH tag"
+            exit 1
+          fi
+          echo "tag=${tag}" >> "$GITHUB_OUTPUT"
+          echo "Smoke-testing ${tag}."
+
+      - name: Borrow the generator from wind-map
+        run: |
+          set -euo pipefail
+          git init --quiet "$RUNNER_TEMP/generator"
+          git -C "$RUNNER_TEMP/generator" remote add origin "$GENERATOR_REPOSITORY"
+          git -C "$RUNNER_TEMP/generator" fetch --quiet --depth 1 origin "$GENERATOR_COMMIT"
+          git -C "$RUNNER_TEMP/generator" checkout --quiet FETCH_HEAD
+          test -s "$RUNNER_TEMP/generator/scripts/rules.py"
+          echo "Borrowed scripts/rules.py at ${GENERATOR_COMMIT}."
+
+      - name: Build the scratch consumer
+        working-directory: ${{ runner.temp }}
+        env:
+          TAG: ${{ steps.tag.outputs.tag }}
+        run: |
+          set -euo pipefail
+          mkdir -p consumer/scripts
+          cp generator/scripts/rules.py consumer/scripts/rules.py
+          python - <<'PY'
+          import json, os, pathlib
+
+          config = {
+              "upstream": "https://github.com/amesclar/ai-rules",
+              "ref": os.environ["TAG"],
+              "stack": "python-cli",
+              "params": {
+                  "project_key": "SMOKE",
+                  "tracker": "Jira",
+                  "trunk": "main",
+                  "release_branch": "main",
+                  "required_checks": "rules check",
+              },
+              "targets": [{"path": "AGENTS.md", "variant": "rules"}],
+              "overrides": [],
+          }
+          pathlib.Path("consumer/rules.json").write_text(json.dumps(config, indent=2) + "\n")
+          print(pathlib.Path("consumer/rules.json").read_text())
+          PY
+
+      - name: Sync and check the tag
+        working-directory: ${{ runner.temp }}/consumer
+        env:
+          TAG: ${{ steps.tag.outputs.tag }}
+        run: |
+          set -euo pipefail
+          python scripts/rules.py sync "$TAG"
+          python scripts/rules.py check
+
+      - name: Prove it vendored the tag and rendered it
+        working-directory: ${{ runner.temp }}/consumer
+        env:
+          TAG: ${{ steps.tag.outputs.tag }}
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import json, os, pathlib
+
+          tag = os.environ["TAG"]
+          upstream = json.loads(pathlib.Path(".rules/upstream.json").read_text())
+          version = f"v{upstream['version']}"
+          assert version == tag, f"vendored {version}, not {tag}"
+          assert upstream["files"], "the sync recorded no vendored file"
+          assert upstream["profile"] == "profiles/python-cli.md", upstream["profile"]
+          rendered = pathlib.Path("AGENTS.md").read_text()
+          assert tag in rendered.splitlines()[1], "AGENTS.md does not name the tag it was rendered from"
+          assert "{project_key}" not in rendered, "the rendered rules still carry a placeholder"
+          print(f"{len(upstream['files'])} vendored file(s) at {tag}, rendered and checked")
+          PY
