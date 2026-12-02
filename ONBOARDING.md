@@ -65,6 +65,11 @@ Pick your stack from `profiles/`, fill the parameters, list the files your tools
 }
 ```
 
+The fields are the copy's own values and nothing else: `upstream` and the tag you pin, the `stack`
+profile, the `params` that fill the core's placeholders, the `targets` your tools read, and any
+`overrides`. `manifest.json`'s `params` says what each one means — its type, default, floor and an
+example — so read it before you fill this in.
+
 - `project_key` is required; the rest have defaults, which you should override — a default is a
   placeholder, not an answer.
 - A parameter above the manifest's floor is allowed and encouraged. Below it, `check` refuses.

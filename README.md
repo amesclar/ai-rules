@@ -83,6 +83,12 @@ list](docs/adoption-punch-list.md) and [the readiness scorecard](docs/adoption-s
    }
    ```
 
+   `params` is what the core's `{placeholders}` become. The fields say which tracker and project key the
+   names carry, which branch is the trunk and which one a release is tagged from, which checks a merge
+   waits for, and — for a profile that declares one — the coverage floor. `manifest.json` declares each
+   one with its type, default and floor, and carries the examples (what a project key or a tracker looks
+   like), so start there rather than reading this sample as the definition.
+
    `targets` lists the files your agent tools read; add a line when you adopt another tool. `variant`
    is `rules` for the shared body and `freebuff` for the Freebuff copy, which can append a skill and hook
    inventory (`{"skills": ".agents/skills", "hooks": ".kiro/hooks"}`) and carries a `limit`.
@@ -117,6 +123,17 @@ default and — for the numbers — a floor:
 
 `check` rejects a value below the floor, so a repository can raise its own gate and cannot lower it. That
 is the deliberate asymmetry: strengthening needs no permission, weakening needs an upstream change.
+
+## What this repository does not hold
+
+No tracker URL, no tracker credentials, no API token, no deploy key, and no GitHub secret of any kind.
+The core mentions the tracker once — in the rule that says a ticket precedes the branch — and the only
+thing it needs beyond that is `{project_key}` in the names a branch, commit or pull request carries.
+
+That is deliberate. A copy authenticates to its own tracker with credentials this repository never sees,
+and to its own CI with the token GitHub mints for that run: the reusable workflows declare an explicit
+`permissions:` block and use `${{ github.token }}`, so calling one needs no secret from here. What a copy
+must do instead is make `rules check` required — that, not a credential, is the enforcement.
 
 ## Overriding a rule
 
