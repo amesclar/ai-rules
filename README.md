@@ -45,6 +45,7 @@ ai-rules/
 │       ├── rules.yml              this repository's own check, required on main
 │       ├── rules-check.yml        the reusable check a copy runs as "rules check"
 │       ├── rules-update.yml       the reusable job that opens "rules: update to vX.Y.Z"
+│       ├── rules-smoke.yml        the tag smoke test: a scratch consumer syncs and checks the tag
 │       └── release.yml            tags the version manifest.json declares, once it is on main
 └── ONBOARDING.md                  step by step, plus what the first onboarding got stuck on
 ```
@@ -151,6 +152,10 @@ policy said "your gates".
 - `manifest.json` holds the version; a release is a tag `vX.Y.Z` on a commit where `check` passes here.
 - `release.yml` cuts that tag on the merge that bumps the version and releases nothing when the
   version has not moved, so the tag never lags `main` again.
+- `rules-smoke.yml` exercises every tag as it is cut: a scratch consumer borrows wind-map's
+  `scripts/rules.py` at a pinned commit, points `rules.json` at this repository and the tag, and runs
+  `sync` then `check`. It fails the run and leaves the tag alone, so a tag that breaks a copy's check
+  is visible in minutes instead of one consumer at a time (SCRUM-490).
 - Any maintainer may propose a rule; `core/` and `manifest.json` need **two approvals from different
   groups** (`CODEOWNERS` plus branch protection), and tags are protected.
 - A copy upgrades by pinning the new tag (`sync vX.Y.Z`), which arrives as a pull request with the rule
