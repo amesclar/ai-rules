@@ -52,9 +52,9 @@ Pick your stack from `profiles/`, fill the parameters, list the files your tools
   "params": {
     "project_key": "<PROJECT-KEY>",
     "tracker": "<tracker>",
-    "trunk": "develop",
-    "release_branch": "master",
-    "required_checks": "Backend and Frontend",
+    "trunk": "<trunk>",
+    "release_branch": "<release_branch>",
+    "required_checks": "<required_checks>",
     "backend_coverage": 90
   },
   "targets": [

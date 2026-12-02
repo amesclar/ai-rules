@@ -71,9 +71,9 @@ list](docs/adoption-punch-list.md) and [the readiness scorecard](docs/adoption-s
      "params": {
        "project_key": "<PROJECT-KEY>",
        "tracker": "<tracker>",
-       "trunk": "develop",
-       "release_branch": "master",
-       "required_checks": "Backend and Frontend"
+       "trunk": "<trunk>",
+       "release_branch": "<release_branch>",
+       "required_checks": "<required_checks>"
      },
      "targets": [
        { "path": "AGENTS.md", "variant": "rules" },
