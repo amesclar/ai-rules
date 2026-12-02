@@ -1,0 +1,56 @@
+# The rules check, run on the repository that ships it (SCRUM-424, ai-rules#2).
+#
+# README step 5 and ONBOARDING.md tell every copy to make `rules check` a required check on its
+# branches, and a copy can: it vendors `scripts/rules.py`. This repository ships that generator and
+# does not run it here, so the invariant the generator assumes and never verifies is what is checked:
+# `manifest.json` is the authority on which core files and profiles a copy receives, `core/` and
+# `profiles/*.md` are what actually ships, and nothing keeps the two lists in step.
+name: Rules
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: rules check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: The manifest agrees with the files it ships
+        run: |
+          python - <<'PY'
+          import json, pathlib, sys
+
+          root = pathlib.Path(".")
+          manifest = json.loads((root / "manifest.json").read_text())
+          errors = []
+
+          version = manifest.get("version", "")
+          parts = version.split(".")
+          if len(parts) != 3 or not all(part.isdigit() for part in parts):
+              errors.append(f"manifest.json version {version!r} is not MAJOR.MINOR.PATCH")
+
+          for name in manifest.get("core", []):
+              if not (root / "core" / name).is_file():
+                  errors.append(f"manifest.json lists core/{name} but the file is missing")
+
+          shipped = {path.stem for path in (root / "profiles").glob("*.md")}
+          listed = set(manifest.get("profiles", []))
+          for name in sorted(listed - shipped):
+              errors.append(f"manifest.json lists the profile '{name}' but profiles/{name}.md is not here")
+          for name in sorted(shipped - listed):
+              errors.append(f"profiles/{name}.md ships but manifest.json does not list it")
+
+          if errors:
+              print("\n".join(errors))
+              sys.exit(1)
+          print(f"manifest.json v{version}: {len(manifest.get('core', []))} core files and {len(listed)} profiles agree with disk")
+          PY
