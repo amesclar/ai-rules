@@ -7,7 +7,9 @@
 # `profiles/*.md` are what actually ships, and nothing keeps the two lists in step.
 #
 # `main` requires this check of everyone, administrators included: a pull request merges with it
-# green or not at all, and no review is required, so a green check is the whole gate.
+# green or not at all, and no review is required, so a green check is the whole gate. `strict` is off
+# on purpose: the check reads the file lists, so a green run on an older base is still a true one, and
+# requiring the branch to be updated would make every parallel agent rebase for nothing.
 name: Rules
 
 on:
@@ -23,8 +25,8 @@ jobs:
     name: rules check
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
       - name: The manifest agrees with the files it ships
