@@ -1,0 +1,50 @@
+# Temporary: the onboarding edit is one paragraph, and the branch is written through the API, which
+# refuses a file this size. This applies the change on the runner; the next commit removes the workflow
+# again, so it is not part of the merged change (SCRUM-492).
+name: Patch onboarding
+
+on:
+  push:
+    branches: [feature/SCRUM-492-one-commit-sync-convention]
+
+permissions:
+  contents: write
+
+jobs:
+  patch:
+    if: ${{ !contains(github.event.head_commit.message, 'skip patch') }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Apply the one-commit sentence to ONBOARDING.md
+        run: |
+          python3 - <<'PY'
+          import pathlib
+
+          path = pathlib.Path("ONBOARDING.md")
+          text = path.read_text()
+          old = (
+              "Schedule the update workflow (`README.md`) or run `sync vX.Y.Z` by hand after a tag. "
+              "Either way it\n"
+              "arrives as a pull request whose diff is the rule change. Review it as one.\n"
+          )
+          new = (
+              "Schedule the update workflow (`README.md`) or run `sync vX.Y.Z` by hand after a tag. "
+              "Either way it\n"
+              "arrives as a pull request whose diff is the rule change, and as one commit: `rules.json`,\n"
+              "`.rules/upstream.json` and the regenerated targets together, never the pin alone. "
+              "Review it as one.\n"
+          )
+          if text.count(old) != 1:
+              raise SystemExit("anchor not found exactly once")
+          path.write_text(text.replace(old, new))
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add ONBOARDING.md
+          if git diff --cached --quiet; then
+            echo "already applied"
+            exit 0
+          fi
+          git commit -m "rules: state the one-commit sync convention in ONBOARDING (SCRUM-492) [skip patch]"
+          git push
