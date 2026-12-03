@@ -56,9 +56,9 @@ Pick your stack from `profiles/`, fill the parameters, list the files your tools
   "params": {
     "project_key": "<PROJECT-KEY>",
     "tracker": "<tracker>",
-    "trunk": "develop",
-    "release_branch": "master",
-    "required_checks": "Backend and Frontend",
+    "trunk": "<trunk>",
+    "release_branch": "<release_branch>",
+    "required_checks": "<required_checks>",
     "backend_coverage": 90
   },
   "targets": [
@@ -68,6 +68,10 @@ Pick your stack from `profiles/`, fill the parameters, list the files your tools
   "overrides": []
 }
 ```
+The fields are the copy's own values and nothing else: `upstream` and the tag you pin, the `stack`
+profile, the `params` that fill the core's placeholders, the `targets` your tools read, and any
+`overrides`. `manifest.json`'s `params` says what each one means — its type, default, floor and an
+example — so read it before you fill this in.
 - `project_key` is required; the rest have defaults, which you should override — a default is a
   placeholder, not an answer.
 - A parameter above the manifest's floor is allowed and encouraged. Below it, `check` refuses.

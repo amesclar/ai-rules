@@ -59,3 +59,31 @@ jobs:
               sys.exit(1)
           print(f"manifest.json v{version}: {len(manifest.get('core', []))} core files and {len(listed)} profiles agree with disk")
           PY
+
+      - name: The samples carry no literal version
+        run: |
+          python - <<'PY'
+          import pathlib, re, sys
+
+          # A sample that pins v0.1.0 teaches the behaviour of v0.1.0, and the tag moves on with
+          # nothing noticing: that is how the README came to advertise a version two releases old.
+          # Only the samples are constrained. Prose such as "sync v1.0.0" is a command a reader
+          # types against their own copy, not a value copied verbatim, so it stays legal there.
+          errors = []
+          literal_ref = re.compile(r'"ref"\s*:\s*"([^"]+)"')
+          literal_pin = re.compile(r"rules-check\.yml@([^\s`]+)")
+
+          for name in ("README.md", "ONBOARDING.md"):
+              text = pathlib.Path(name).read_text()
+              for match in literal_ref.finditer(text):
+                  if match.group(1) != "vX.Y.Z":
+                      errors.append(f"{name}: the rules.json sample pins ref {match.group(1)!r}; use vX.Y.Z")
+              for match in literal_pin.finditer(text):
+                  if match.group(1) != "vX.Y.Z":
+                      errors.append(f"{name}: the workflow sample pins {match.group(1)!r}; use vX.Y.Z")
+
+          if errors:
+              print("\n".join(errors))
+              sys.exit(1)
+          print("README.md and ONBOARDING.md: both samples pin vX.Y.Z")
+          PY
