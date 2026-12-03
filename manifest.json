@@ -8,7 +8,7 @@
     "project_key": {
       "type": "string",
       "required": true,
-      "description": "The tracker's project key, e.g. WIND. It appears in every branch, commit and pull request name."
+      "description": "The tracker's project key, e.g. SCRUM. It appears in every branch, commit and pull request name."
     },
     "tracker": {
       "type": "string",
