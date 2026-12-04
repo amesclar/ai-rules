@@ -44,6 +44,12 @@ chmod +x scripts/rules.py
 
 The generator is code inside your repository: review it, and pin your upgrade of it to a pull request
 of its own. It is the one file whose update is not part of the rule diff.
+
+Everything reusable that is not the generator lives in
+[`amesclar/repo-tools`](https://github.com/amesclar/repo-tools), one directory and one tag per tool.
+`sync` never copies from it: you copy a tool at its tag and record the pin yourself, as
+*Starting a new repository* below describes.
+
 ## 3. Write `rules.json`
 
 Pick your stack from `profiles/`, fill the parameters, list the files your tools read.
@@ -191,6 +197,23 @@ rule, `sync` warns and the override comes back for review.
 Schedule the update workflow (`README.md`) or run `sync vX.Y.Z` by hand after a tag. Either way it
 arrives as a pull request whose diff is the rule change.
 Review it as one.
+
+## Starting a new repository
+
+Written for the repository that is new, and for the tool that two repositories now need:
+
+- Start the repository where the work is. A shared home is created for tools that already have a second
+  consumer, not in the hope of one.
+- A tool enters `amesclar/repo-tools` only when at least two repositories need it, or the same file already
+  exists in two. Project-specific scripts stay where they run, however reusable they look.
+- One directory per tool, and one tag per release of that tool (`jira-agent-v0.1.0`), so releasing one tool
+  never forces a bump in another. Never move a released tag; correct a mistake with a new patch tag.
+- A consumer copies the file at the tag rather than installing a package, records `repo`, `tag`, `path` and
+  `sha256` in `tools.lock`, and makes a CI step refetch the tagged file and compare the hash. An edit
+  without a tag bump then fails review.
+- Upgrading is a pull request of its own: bump the tag, refresh the hash, read the diff between the two tags.
+- List the tool in `repo-tools`' `README.md` table when it lands, and point the next repository that needs
+  it there.
 
 ## What actually got stuck on the first onboarding
 
