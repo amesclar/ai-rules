@@ -3,13 +3,24 @@
 Written to be followed start to finish by someone who has not done it before. The first run of this
 document is the one that produced its "what actually got stuck" section; treat that section as part of
 the instructions.
+The second run was a standard-library Python CLI with two console scripts and no service
+(`tcx-utilities`). It added the Python entries below, and the epic that ran it is the worked example
+rather than a restatement of the run here: [SCRUM-424](https://nehes.atlassian.net/browse/SCRUM-424),
+whose comments record each ticket as it landed.
+That tracker is private; the tickets are fuller than any
+summary of them in this guide could be.
+
+The third run took an older Python repository, `rt-data-validation`, from its first generation to this
+rule set ([SCRUM-459](https://nehes.atlassian.net/browse/SCRUM-459)). It added the single-module layout
+to the Python profile and the rows at the end of the friction section.
 
 You need: write access to your own repository, and read access to this one. Nothing else — no package
 registry, no bot, no service.
 
 ## 1. Look before you copy
 
-Read `manifest.json` and one core file. You are copying text you will be expected to keep, and the point
+Read `manifest.json` and one core file.
+You are copying text you will be expected to keep, and the point
 of the split is that only part of it is yours to change.
 
 - `core/` is policy. It applies to you almost as it stands; the `{placeholders}` are filled by your
@@ -46,14 +57,14 @@ Pick your stack from `profiles/`, fill the parameters, list the files your tools
 ```json
 {
   "upstream": "https://github.com/<org>/ai-rules",
-  "ref": "v0.1.0",
+  "ref": "vX.Y.Z",
   "stack": "python-fastapi",
   "params": {
-    "project_key": "WIND",
-    "tracker": "Jira",
-    "trunk": "develop",
-    "release_branch": "master",
-    "required_checks": "Backend and Frontend",
+    "project_key": "<PROJECT-KEY>",
+    "tracker": "<tracker>",
+    "trunk": "<trunk>",
+    "release_branch": "<release_branch>",
+    "required_checks": "<required_checks>",
     "backend_coverage": 90
   },
   "targets": [
@@ -63,11 +74,22 @@ Pick your stack from `profiles/`, fill the parameters, list the files your tools
   "overrides": []
 }
 ```
-
+The fields are the copy's own values and nothing else: `upstream` and the tag you pin, the `stack`
+profile, the `params` that fill the core's placeholders, the `targets` your tools read, and any
+`overrides`. `manifest.json`'s `params` says what each one means — its type, default, floor and an
+example — so read it before you fill this in.
 - `project_key` is required; the rest have defaults, which you should override — a default is a
   placeholder, not an answer.
 - A parameter above the manifest's floor is allowed and encouraged. Below it, `check` refuses.
 - `targets` is the list of files the tools read, not a fixed set: add one line when you adopt a tool.
+- `coverage-gates` is what keeps a gate you do not have out of your own rules. Up to v0.1.0 the core
+  printed both thresholds for every copy, so a repository with no frontend was told to keep an
+  `{frontend_coverage}` of 85 — the manifest default — for a gate it cannot have, and leaving the
+  parameter out did not help, because the default is what got printed. From v0.2.0 the core names the
+  parameter each declared gate reads and every profile states its gates in a `coverage-gates` line, so
+  a copy sets only its own. Pin a tag that ships it. On an older tag, say the mismatch in
+  `.rules/local/` rather than writing an override: an override replaces a rule you disagree with, and
+  nobody disagrees with this one.
 
 ## 4. Pin and render
 
@@ -85,7 +107,6 @@ approve.
 ```bash
 python scripts/rules.py check   # must print OK and exit 0
 ```
-
 Add the workflow from `README.md` (`.github/workflows/rules.yml`) and make `rules check` a required
 check on your integration and release branches. From here on, a hand edit to a generated file or a
 vendored core file fails CI, and so does an override without an approval link.
@@ -105,12 +126,37 @@ the policy knows what your gate commands are, and a profile that invented them w
 
 Write `.rules/stack.md` yourself, starting from `profiles/generic.md`, with a `## Gates` section holding
 the exact commands — for example `make build && make test && make lint` — and a line for each of the
-four gates. Nothing else is required; the core rules read it as text.
+four gates.
+Nothing else is required; the core rules read it as text.
 
 `check` accepts it (with a warning that it is hand-written) and the completion rule now has something to
 point at. Propose the file upstream as `profiles/<stack>.md`; when it lands, `sync` replaces yours and the
 warning goes away. Keep anything you added beyond the gates in `.rules/local/`, which never gets
 overwritten.
+
+### The case that sent us here: a Python CLI
+
+The second run had to hand-write this file, and v0.2.0 ships the result as `profiles/python-cli.md`
+(SCRUM-434). If that is what you have — one distribution, a console script in `[project.scripts]`, no
+service and no container image — set `"stack": "python-cli"` and skip the rest of this section. Its
+gates are `ruff check . && ruff format --check .`, `pytest --cov` with `fail_under` in `.coveragerc`, and
+a wheel build followed by an install, and it declares `<!-- coverage-gates: backend -->`, so
+`backend_coverage` is the threshold you set and no frontend gate is claimed in your rules at all.
+
+A CLI can also be one module at the repository root with `requirements.in` compiled into
+`requirements.txt`, no `pyproject.toml`, no wheel and no console script to install — that is the third
+run's shape, and v0.2.2 names it as the profile's second layout. The lint and test commands are the
+same; the build gate is the module run on a checked-in fixture pair, because there is no artifact to
+install, and the dependency audit runs against the compiled dev pins.
+
+On a tag older than that, hand-write the file the way this run did: headed `<!-- profile: python-cli -->`
+so it says what it is and not only what it contains, with the same gates, and with a
+`<!-- coverage-gates: backend -->` line beside the header — the line is the profile stating which gates
+it has, because the core names the parameter each declared gate reads from `rules.json`. Then propose it
+upstream as `profiles/python-cli.md` with `manifest.json` gaining the name, and re-pin when the tag
+lands.
+That is exactly how this one arrived, and the hand-written warning is what you live with until it
+does.
 
 ## 7. Add a rule of your own
 
@@ -119,7 +165,8 @@ printf '# Our rules\n\n- Every migration is reversible.\n' > .rules/group/migrat
 python scripts/rules.py render
 ```
 
-It appears in every target after the core and the profile. No approval is needed: it is your group's
+It appears in every target after the core and the profile.
+No approval is needed: it is your group's
 rule, in your copy, reviewed by your reviewers.
 
 ## 8. Override a rule, once, with permission
@@ -148,7 +195,8 @@ rule, `sync` warns and the override comes back for review.
 ## 9. Keep it current
 
 Schedule the update workflow (`README.md`) or run `sync vX.Y.Z` by hand after a tag. Either way it
-arrives as a pull request whose diff is the rule change. Review it as one.
+arrives as a pull request whose diff is the rule change.
+Review it as one.
 
 ## Starting a new repository
 
@@ -180,6 +228,35 @@ The friction, recorded so the instructions above can absorb it:
 | First override | the entry was written without `approved`, and the file looked fine in the editor | `check` fails without the approval link, and the provenance line is rendered where the agents read it |
 | Updating | the hash in `base_sha` was forgotten, so nothing warned when the rule changed upstream | `base_sha` is required, and a mismatch prints the warning on every `sync` |
 | Editing | a reviewer "fixed" a typo in `.rules/core/02-tests.md` | the check fails on a vendored edit; the typo goes upstream, which is the point |
+| Coverage gates | the tests rule told every copy to keep an 85 frontend gate, including a repository with no frontend, because an absent parameter rendered its default | v0.2.0 names the parameter each gate reads and has every profile declare its `coverage-gates`, so a copy is told about the gates it has (step 3) |
+| Copying the generator | `ruff check` failed on the vendored `scripts/rules.py` over RUF100 for its own `# noqa: S603`, because `S603` is not in ruff's default rule set | enable the rule set the copy advertises in its `ruff.toml` (as `wind-map` does) instead of editing the vendored file, and tell upstream: the `noqa` is correct only once `S` is on |
+| Branch shape | the release and the integration branch sat at the same commit after a fast-forward, and the history used a lowercase project key and no pull requests, which reads as drift | say it in the copy's `CONTRIBUTING.md` as pre-convention history, name the ticket the convention starts at, and keep new commits in the form the core rules state |
+| Embedded: no profile | `no stack profile for 'arduino-uno'`; `.rules/stack.md` was hand-written | `profiles/arduino-uno.md` ships it (SCRUM-456); step 6 until you pin it |
+| Embedded: tests | `loop()` reads pins, so the sketch itself is untestable | the logic moves to `src/` with host tests; a mocked pin proves nothing |
+| Embedded: coverage | no host covers the hardware calls, so the floor had no instrument | gcov over `src/`, `backend_coverage` as its floor |
+| Embedded: hardware | pulses, relay and 12 V divider cannot be a CI check | a written bench procedure, a pass criterion each; no gate claimed |
+| Embedded: file size | the entry point must be one file, and was 434 lines | the mark covers `src/`; the sketch stays a thin layer |
+| Embedded: assets | 11.4 MB of images with no rule for them | downsized under `docs/`, evidence kept, rewrite and LFS deferred |
+
+## What actually got stuck on the third onboarding
+
+The `rt-data-validation` run, recorded the same way:
+
+| Where | What happened | What changed |
+| :--- | :--- | :--- |
+| Default branch | the copy's default branch was the release branch, and it still held the superseded first generation, so a clone landed on a tree this guide does not describe | say in `.rules/local/trunk.md` which branch is the trunk, move the default branch to it first, and advance the release branch by pull request before tagging |
+| Python profile, single module | the copy is one root module with two compiled pin files, no `pyproject.toml` and no console script, so the profile's only build gate did not apply | v0.2.2 names both layouts and gives the single-module build gate as a run on a fixture pair (step 6) |
+| Pins a profile does not mention | the copy pins the runtime, and the container installed from those pins while the profile said the standard library was enough | the single-module layout makes the compiled pair the runtime and the dev pair the toolchain, and a test that recompiles both is the drift check |
+| Gates that needed a container | the tool ran end to end only inside the image, which the ticket retired, so no gate proved the script starts | the gates run in a virtual environment, CI installs the dev pins, and no image is claimed |
+| Shell wrapper | the wrapper used a GNU-only flag, hardcoded the log directory and claimed a failure file nothing wrote | forward the directory to the tool's own pairing and keep the wrapper portable |
+| Branch protection with one maintainer | a required review on a repository with one maintainer blocks every merge | keep the review requirement and leave the admin bypass available, recording that it is the only bypass |
+| Code scanning | default setup was not configured and the action's previous major is deprecated in December 2026 | an advanced-setup workflow on the current major, whose check name is recorded in `required_checks` |
+
+## What an embedded copy can promise
+
+No board on the runner leaves the compile at a pin, `arduino-lint`, `clang-format`, the host suite with
+gcov over `src/` and a tree check; flashing, wiring, button timings and the analogue measurements are a
+bench procedure, never a gate.
 
 ## What the repository must do for itself
 

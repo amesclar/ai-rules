@@ -32,16 +32,30 @@ ai-rules/
 │   └── 05-release.md              one version source, notes, tags, dependency updates
 ├── profiles/
 │   ├── python-fastapi.md          Python service: ruff, pytest, pip-compile, Trivy
+│   ├── python-cli.md              Python command-line tool: ruff, pytest, build and install
 │   ├── node-react.md              React front end: eslint, tsc, vitest, npm audit
 │   ├── python-react.md            both in one repository
+│   ├── arduino-uno.md             Arduino Uno sketch: compile at a pin, arduino-lint, host tests
 │   └── generic.md                 no toolchain named: the four gates, written by the group
 ├── manifest.json                  version, profiles, overridable rule ids, parameter schema and floors
 ├── CODEOWNERS                     one maintainer per group; two groups for core/ and manifest.json
-├── .github/workflows/
-│   ├── rules-check.yml            the reusable check a copy runs as "rules check"
-│   └── rules-update.yml           the reusable job that opens "rules: update to vX.Y.Z"
-└── ONBOARDING.md                  step by step, plus what the first onboarding got stuck on
+├── .github/
+│   ├── dependabot.yml             weekly, grouped action-pin updates
+│   └── workflows/
+│       ├── rules.yml              this repository's own check, required on main
+│       ├── rules-check.yml        the reusable check a copy runs as "rules check"
+│       ├── rules-update.yml       the reusable job that opens "rules: update to vX.Y.Z"
+│       ├── rules-smoke.yml        the tag smoke test: a scratch consumer syncs and checks the tag
+│       └── release.yml            tags the version manifest.json declares, once it is on main
+├── ONBOARDING.md                  step by step, plus what the first onboarding got stuck on
+└── docs/                          the case for adopting this: pitch, punch list, scorecard
 ```
+
+## Making the case
+
+Three pages in [`docs/`](docs/README.md) make the argument for requiring these rules and keep it
+honest afterwards: [the pitch](docs/adoption-pitch.md), [the first-30-days punch
+list](docs/adoption-punch-list.md) and [the readiness scorecard](docs/adoption-scorecard.md).
 
 ## Copying it into a repository
 
@@ -52,14 +66,14 @@ ai-rules/
    ```json
    {
      "upstream": "https://github.com/amesclar/ai-rules",
-     "ref": "v0.1.0",
+     "ref": "vX.Y.Z",
      "stack": "python-fastapi",
      "params": {
-       "project_key": "WIND",
-       "tracker": "Jira",
-       "trunk": "develop",
-       "release_branch": "master",
-       "required_checks": "Backend and Frontend"
+       "project_key": "<PROJECT-KEY>",
+       "tracker": "<tracker>",
+       "trunk": "<trunk>",
+       "release_branch": "<release_branch>",
+       "required_checks": "<required_checks>"
      },
      "targets": [
        { "path": "AGENTS.md", "variant": "rules" },
@@ -68,6 +82,12 @@ ai-rules/
      "overrides": []
    }
    ```
+
+   `params` is what the core's `{placeholders}` become. The fields say which tracker and project key the
+   names carry, which branch is the trunk and which one a release is tagged from, which checks a merge
+   waits for, and — for a profile that declares one — the coverage floor. `manifest.json` declares each
+   one with its type, default and floor, and carries the examples (what a project key or a tracker looks
+   like), so start there rather than reading this sample as the definition.
 
    `targets` lists the files your agent tools read; add a line when you adopt another tool. `variant`
    is `rules` for the shared body and `freebuff` for the Freebuff copy, which can append a skill and hook
@@ -83,7 +103,7 @@ ai-rules/
    on: [pull_request, push]
    jobs:
      check:
-       uses: amesclar/ai-rules/.github/workflows/rules-check.yml@v0.1.0
+       uses: amesclar/ai-rules/.github/workflows/rules-check.yml@vX.Y.Z
    ```
 
 5. Make `rules check` a required check on `develop` and `master`. That is the enforcement: the copy is
@@ -103,6 +123,17 @@ default and — for the numbers — a floor:
 
 `check` rejects a value below the floor, so a repository can raise its own gate and cannot lower it. That
 is the deliberate asymmetry: strengthening needs no permission, weakening needs an upstream change.
+
+## What this repository does not hold
+
+No tracker URL, no tracker credentials, no API token, no deploy key, and no GitHub secret of any kind.
+The core mentions the tracker once — in the rule that says a ticket precedes the branch — and the only
+thing it needs beyond that is `{project_key}` in the names a branch, commit or pull request carries.
+
+That is deliberate. A copy authenticates to its own tracker with credentials this repository never sees,
+and to its own CI with the token GitHub mints for that run: the reusable workflows declare an explicit
+`permissions:` block and use `${{ github.token }}`, so calling one needs no secret from here. What a copy
+must do instead is make `rules check` required — that, not a credential, is the enforcement.
 
 ## Overriding a rule
 
@@ -143,6 +174,12 @@ policy said "your gates".
 ## Versioning and permissions
 
 - `manifest.json` holds the version; a release is a tag `vX.Y.Z` on a commit where `check` passes here.
+- `release.yml` cuts that tag on the merge that bumps the version and releases nothing when the
+  version has not moved, so the tag never lags `main` again.
+- `rules-smoke.yml` exercises every tag as it is cut: a scratch consumer borrows wind-map's
+  `scripts/rules.py` at a pinned commit, points `rules.json` at this repository and the tag, and runs
+  `sync` then `check`. It fails the run and leaves the tag alone, so a tag that breaks a copy's check
+  is visible in minutes instead of one consumer at a time (SCRUM-490).
 - Any maintainer may propose a rule; `core/` and `manifest.json` need **two approvals from different
   groups** (`CODEOWNERS` plus branch protection), and tags are protected.
 - A copy upgrades by pinning the new tag (`sync vX.Y.Z`), which arrives as a pull request with the rule

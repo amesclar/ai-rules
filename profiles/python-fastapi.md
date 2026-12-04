@@ -1,4 +1,5 @@
 <!-- profile: python-fastapi -->
+<!-- coverage-gates: backend -->
 # Stack profile: Python service with FastAPI
 
 Supplies the commands the stack-blind rules leave to "your gates", for a Python service with a pinned
