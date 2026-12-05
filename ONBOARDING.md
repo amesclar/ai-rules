@@ -17,6 +17,18 @@ to the Python profile and the rows at the end of the friction section.
 You need: write access to your own repository, and read access to this one. Nothing else — no package
 registry, no bot, no service.
 
+## Before you start: the tracker's System field
+
+The git rule requires every ticket to carry the repository its change lands in, in the tracker's `System`
+field (Jira), using a value the field already offers. Only a person can add that value: it lives in the
+tracker's field configuration, not in this repository. So before you create the first ticket of the run,
+read the field's options and confirm this repository has one. If it does not, stop, say which option is
+missing and which repository needs it, and continue only once it exists - do not invent a value, reuse a
+retired one (`Wind Map`, `Regatta Timer`, `RT Testing Framework`), or leave the field unset.
+
+The `sailboat-race-routing` run is the case that sent us here: the option was created by hand before the
+onboarding epic could be filed, because the first write would otherwise have stopped.
+
 ## 1. Look before you copy
 
 Read `manifest.json` and one core file.
