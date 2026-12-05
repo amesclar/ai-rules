@@ -217,8 +217,10 @@ rule, `sync` warns and the override comes back for review.
 ## 9. Keep it current
 
 Schedule the update workflow (`README.md`) or run `sync vX.Y.Z` by hand after a tag. Either way it
-arrives as a pull request whose diff is the rule change.
-Review it as one.
+arrives as a pull request whose diff is the rule change, and that re-pin is **one commit**: `rules.json`,
+`.rules/upstream.json` and the regenerated targets move together. Review it as one. Split the pin from
+the regeneration and the commit in between has targets and an upstream manifest that disagree with
+`rules.json`, which `check` fails.
 
 ## Starting a new repository
 

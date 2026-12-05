@@ -183,8 +183,10 @@ policy said "your gates".
 - Any maintainer may propose a rule; `core/` and `manifest.json` need **two approvals from different
   groups** (`CODEOWNERS` plus branch protection), and tags are protected.
 - A copy upgrades by pinning the new tag (`sync vX.Y.Z`), which arrives as a pull request with the rule
-  diff and the regenerated files. Nothing upgrades in place, and a hand-edited vendored file fails the
-  check instead of forking the rules silently.
+  diff and the regenerated files. That re-pin is **one commit**: `rules.json`, `.rules/upstream.json` and
+  the regenerated targets move together. Split them, and the commit in between has targets and an
+  upstream manifest that disagree with `rules.json`, which is what `check` fails on. Nothing upgrades in
+  place, and a hand-edited vendored file fails the check instead of forking the rules silently.
 
 The honest limit: each group owns its copy, so a group that deletes the check has removed the guarantee.
 Distributed ownership means the guarantee is that repository's own branch protection. The one lever above
