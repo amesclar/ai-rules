@@ -113,6 +113,22 @@ example — so read it before you fill this in.
   `.rules/local/` rather than writing an override: an override replaces a rule you disagree with, and
   nobody disagrees with this one.
 
+### Dependencies are pins, not floors
+
+`rules.json` settles which rules apply; the dependency set is the other thing the copy owns, and it is
+pinned. A scaffold arrives with ranges — `fastapi>=0.115,<1`, `"react": "^19.0.0"` — beside a lockfile,
+which reads as pinned and is not: the lockfile fixes today's resolution for whoever installs from it
+with `--frozen` or `ci`, while the manifest keeps promising to resolve something else tomorrow. Replace
+every range with the version the lockfile already resolves — `==` in `pyproject.toml` or in the compiled
+requirements files, an exact version in `package.json`, with npm's `save-exact` on so the next install
+writes one too — and commit the manifest and the regenerated lockfile as one change. The profile's
+`## Dependencies` section says which files hold those pins; this is the onboarding check that it was
+applied, before `rules check` becomes required.
+
+The `sailboat-race-routing` run is the case that sent us here: its `pyproject.toml` and `package.json`
+were written with ranges over `uv.lock` and `package-lock.json`, and the exact pins arrived in a later
+change (SCRUM-621) because this guide did not ask for them.
+
 ## 4. Pin and render
 
 ```bash
