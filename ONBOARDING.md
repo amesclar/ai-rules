@@ -57,6 +57,16 @@ chmod +x scripts/rules.py
 The generator is code inside your repository: review it, and pin your upgrade of it to a pull request
 of its own. It is the one file whose update is not part of the rule diff.
 
+Check `.gitignore` before the first run. The generator leaves `__pycache__/` and `*.py[cod]` next to
+`scripts/`, and the commands in steps 3–5 leave the rest of your toolchain's litter — `.venv/`,
+`.pytest_cache/`, `.ruff_cache/`, `.coverage`, `htmlcov/`, or the equivalent for your stack. This is the
+one pull request where that litter gets staged by accident, and it is the pull request your reviewers
+are meant to read as the rule change: ignore it in a commit of its own, before the vendored generator.
+
+Do not ignore the files the check verifies. `.rules/` — the vendored core and profile, and
+`.rules/upstream.json` with their sha256s — `rules.json` and `scripts/rules.py` all belong in the
+repository and are compared by CI, so an ignored or absent one of them fails `rules check`.
+
 Everything reusable that is not the generator lives in
 [`amesclar/repo-tools`](https://github.com/amesclar/repo-tools), one directory and one tag per tool.
 `sync` never copies from it: you copy a tool at its tag and record the pin yourself, as
