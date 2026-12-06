@@ -241,7 +241,8 @@ the regeneration and the commit in between has targets and an upstream manifest 
 ## 10. Version it: `0.0.0` in dev, `vX.Y.Z` at the tag
 
 `rules.json` chooses the rules and the pins fix what they run on; the version is the third thing the copy
-owns, and `wind-map` is the copy to copy here.
+owns. `core/05-release.md` states the rule and `wind-map` is the copy that applies it; this step is how
+to.
 
 **One file holds the version.** `VERSION` at the repository root is plain semver, `MAJOR.MINOR.PATCH`
 with no `v`, and it starts at `0.0.0`: the copy has not released anything, and a first commit that claims
@@ -273,7 +274,8 @@ plain without one, and the package manifest's version equals `VERSION`.
 
 ### Releasing
 
-A release is the only routine way production changes. wind-map's procedure is the one to follow — its
+A release is the only routine way production changes. The rule is the release rule above; wind-map's
+procedure is the one to follow — its
 `.agents/skills/release/SKILL.md` is the same list, written for an agent:
 
 1. A release ticket with an estimate, if there is none. If nobody named the version, ask before starting.
