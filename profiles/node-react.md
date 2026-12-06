@@ -31,6 +31,28 @@ Run every command CI runs before you push.
 - `npm audit` covers the whole tree: a high advisory in development tooling fails the build too, because
   letting it wait for the bot is how a known advisory sits in a repository for a week.
 
+## Shared web tools
+
+Two surfaces of a web app are already written, released and proven, in
+[`amesclar/repo-tools`](https://github.com/amesclar/repo-tools). Copy them at their tag and pin the copy
+rather than writing the feature again (SCRUM-653).
+
+- **The copyable version badge** — `copyable_version`, tag `copyable-version-v0.1.0`. It shows
+  `v<version>` beside the app title in the toolbar and copies that version with the client details a
+  ticket needs: the timezone and the browser, plus any field the app supplies. The app passes the
+  version it displays and its own fields; the tool reads no version file, so the one version source
+  this repository already has stays the only one.
+- **The feedback dialog** — `feedback`, tag `feedback-v0.1.0`, `web/`. The control sits in the
+  toolbar's upper right, beside the settings control, and its `aria-label` is `Send feedback`, so a
+  reviewer and a test can find the placement; it opens the dialog, which brings its own form rules,
+  attachment caps and failure messages. Offer the control only when the endpoint reports it can file,
+  and note that a front end with no API of its own still needs one to post to (see
+  `python-react`, or mount the tool's router in whatever serves this app).
+- **A copy is pinned, never edited.** Record `repo`, `tag`, `path` and `sha256` for every copied file
+  in `tools.lock`, and make a CI step refetch the tagged file and compare the hash with it, so an edit
+  without a tag bump fails review. Both tools' `README.md` carry the wiring each side needs, and
+  `ONBOARDING.md` step 11 has the lock entry and the CI step.
+
 ## Build
 
 - The build is reproducible from the lockfile, and the version it displays comes from the project's
