@@ -238,6 +238,70 @@ arrives as a pull request whose diff is the rule change, and that re-pin is **on
 the regeneration and the commit in between has targets and an upstream manifest that disagree with
 `rules.json`, which `check` fails.
 
+## 10. Version it: `0.0.0` in dev, `vX.Y.Z` at the tag
+
+`rules.json` chooses the rules and the pins fix what they run on; the version is the third thing the copy
+owns, and `wind-map` is the copy to copy here.
+
+**One file holds the version.** `VERSION` at the repository root is plain semver, `MAJOR.MINOR.PATCH`
+with no `v`, and it starts at `0.0.0`: the copy has not released anything, and a first commit that claims
+`1.0.0` makes the first real release read as a rewrite. Set the package manifest to the same `0.0.0` in
+that change — both sides read the one file, and a test fails when they disagree.
+
+**A dev build reports `0.0.0-<short-hash>`.** The version is composed, never stored: `VERSION` plus `-`
+plus the short commit hash, so `0.0.0-a1b2c3d` in dev and `0.18.0-a1b2c3d` once released. That is what
+the badge shows and what `/api/health` returns (wind-map, SCRUM-159), and it is the only thing that tells
+a bug report which build it came from: `VERSION` is the same for every commit between releases, the hash
+is not.
+
+Keep the two apart, because the tag outlives the build:
+
+- `VERSION` is the version of record: `0.0.0` until the first release, `0.18.0` after it, and never
+  `0.18.0-a1b2c3d`.
+- The reported version is composed at build or start time: `VERSION` plus the hash.
+- The hash comes from a `GIT_SHA` build arg when the build sets one (the image, the release pipeline),
+  otherwise `git rev-parse --short HEAD` from the checkout, otherwise nothing — and with nothing the
+  version is plain `0.0.0`. A missing hash is honest; an invented one is not, so a value that is not a
+  hex commit hash is dropped, and a test says so.
+
+**Read it in one place per side.** wind-map reads `VERSION` into `APP_VERSION` in
+`backend/app/config.py` and injects the composed value into the frontend at build time (`define:
+__APP_VERSION__` in `frontend/vite.config.ts`), so the badge, the health endpoint and the tests cannot
+disagree. Two tests fail when they do, `backend/tests/test_version.py` and
+`frontend/src/version.test.ts`: `VERSION` is plain semver, the reported value is `<VERSION>-<hash>` or
+plain without one, and the package manifest's version equals `VERSION`.
+
+### Releasing
+
+A release is the only routine way production changes. wind-map's procedure is the one to follow — its
+`.agents/skills/release/SKILL.md` is the same list, written for an agent:
+
+1. A release ticket with an estimate, if there is none. If nobody named the version, ask before starting.
+2. Branch from an up-to-date trunk: `feature/<KEY>-<n>-release-<X.Y.Z>`.
+3. Bump both sources in one commit: `echo "X.Y.Z" > VERSION` and
+   `(cd frontend && npm version X.Y.Z --no-git-tag-version --allow-same-version)`.
+4. Write the notes as `release-notes/<x>-<y>-<z>.md`, dots replaced with hyphens, covering what changed
+   since the previous release; the notes are the release body and the tag message.
+5. Run the gates, open `[<KEY>-<n>] Bump version to X.Y.Z for release` into the trunk, merge it when the
+   checks are green, delete the branch, and record the merge hash on the ticket.
+6. Merge the trunk into the release branch through a pull request whose body is the notes file. On
+   wind-map that merge is what deploys, and a trunk merge only rebuilds the local container.
+7. Tag from the release branch once the two agree:
+
+   ```bash
+   test "v$(cat VERSION)" = "vX.Y.Z"
+   gh release create vX.Y.Z --target master --title "vX.Y.Z" --notes-file release-notes/x-x-x.md
+   ```
+
+8. Rebuild the running local build with the hash, so it reports `X.Y.Z-<hash>` rather than a stale
+   `0.0.0-<hash>`: `docker build --build-arg "GIT_SHA=$(git rev-parse --short HEAD)" -t <app> .`
+
+The `sailboat-race-routing` run is the case that sent us here: it onboarded with no `VERSION`, no
+composed version and no release procedure, so neither the app nor its manifests could say which build was
+running — `apps/api/pyproject.toml` and `apps/web/package.json` both said `0.1.0`, and nothing read
+either. This is the check that it was applied: `VERSION` exists at the root and holds plain semver, a dev
+build reports `0.0.0-<hash>`, and one test per side fails if the reported version and the file disagree.
+
 ## Starting a new repository
 
 Written for the repository that is new, and for the tool that two repositories now need:
