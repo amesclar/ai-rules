@@ -304,6 +304,69 @@ running — `apps/api/pyproject.toml` and `apps/web/package.json` both said `0.1
 either. This is the check that it was applied: `VERSION` exists at the root and holds plain semver, a dev
 build reports `0.0.0-<hash>`, and one test per side fails if the reported version and the file disagree.
 
+## 11. Copy the shared web tools, rather than writing them
+
+A web app needs two surfaces that are already written, released and proven in
+[`amesclar/repo-tools`](https://github.com/amesclar/repo-tools): the copyable version badge, and the
+feedback dialog with the router behind it. Copy them at their tags; writing the feature again is the
+duplication this step exists to stop (SCRUM-653).
+
+```text
+copyable_version  tag copyable-version-v0.1.0   the badge: v<version> beside the app title, copying the version and the client details a ticket needs
+feedback          tag feedback-v0.1.0           web/: the control and the dialog; api/: the FastAPI router for POST /api/feedback
+```
+
+Two placements are rules, not preferences: the feedback control sits in the toolbar's upper right,
+beside the settings control, with `aria-label="Send feedback"`; the version badge sits beside the app
+title. Keep both where the profile puts them or the profile's own test cannot find them. The badge is
+given the version the app already displays and its own extra fields, and the router is mounted with
+this repository's settings — `build_router(settings_loader=...)`, never an edit to the copy:
+
+```python
+app.include_router(build_router(settings_loader=my_settings.load))
+```
+
+Record every copied file in `tools.lock` at the repository root — `repo`, `tag`, `path` and `sha256`,
+with `copy` naming where it lives here — and make CI refetch the tagged file and compare both, so an
+edit without a tag bump fails review:
+
+```json
+{
+  "feedback": {
+    "repo": "amesclar/repo-tools",
+    "tag": "feedback-v0.1.0",
+    "files": {
+      "feedback/api/router.py": {
+        "sha256": "<the tagged file's sha256>",
+        "copy": "feedback/api/router.py"
+      }
+    }
+  }
+}
+```
+
+```yaml
+- name: Refetch every pinned tool and compare the copy
+  run: |
+    python3 - <<'PY'
+    import hashlib, json, pathlib, urllib.request
+
+    for name, pin in json.load(open("tools.lock")).items():
+        for path, entry in pin.get("files", {}).items():
+            url = f"https://raw.githubusercontent.com/{pin['repo']}/{pin['tag']}/{path}"
+            data = urllib.request.urlopen(url, timeout=30).read()
+            if hashlib.sha256(data).hexdigest() != entry["sha256"]:
+                raise SystemExit(f"{name}: {path} is not {entry['sha256']} at {pin['tag']}")
+            if pathlib.Path(entry["copy"]).read_bytes() != data:
+                raise SystemExit(f"{name}: {entry['copy']} is not the copy pinned at {pin['tag']}")
+    PY
+```
+
+Upgrading is a pull request of its own: bump the tag, refresh the hashes, and read the diff between
+the two tags before merging it. The tools' own `README.md` carry what each half needs — the dialog's
+`extra` object, the router's settings — and `profiles/python-react.md` and `profiles/node-react.md`
+state the two placements.
+
 ## Starting a new repository
 
 Written for the repository that is new, and for the tool that two repositories now need:
