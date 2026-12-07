@@ -417,6 +417,30 @@ So the answer to "I changed a rule" is the same four steps every time:
 A rule change that comes from this repository arrives in a copy as a `rules: update to vX.Y.Z` pull
 request: the vendored layers and `manifest.json` move, then `sync` renders both readings there.
 
+## What may enter core
+
+Core is the layer every copy receives without asking, so a sentence there is a cost paid by every
+repository and a promise none of them can refuse. Before a line joins `core/`, it has to pass three
+questions; a "no" to the first two is the usual reason a rule belongs somewhere else:
+
+1. **Would an agent do something different without it?** If the copy would behave the same, it is
+   commentary: the reason, the history, the example and the measured number belong in
+   `prose/<stem>.md`, which ships with the same tag and reaches the human page, not the machine body.
+2. **Does it hold for every repository, without naming a stack?** A command, a version, a path or a
+   file name is mechanism: it goes in `profiles/<stack>.md`, and in `.rules/stack.md` or
+   `.rules/local/` when it is true of one copy only. Core states the obligation and fills
+   `{placeholders}`; a profile states how to meet it.
+3. **Does an existing clause already say it?** A rule written twice is drift with a delay, and the
+   first thing to cut when a layer is full.
+
+A clause that grows is a new rule wearing an edit's clothes and is argued for like one: it names the text
+it replaces, or it does not go in. The budget is the backstop, not the argument — the per-rule ledger
+(SCRUM-800) prints what each rule costs and fails a rule that outgrows its cap, so the cap decides when
+to have the argument, never whether there is one.
+
+The size of a layer is therefore a symptom. A core file that keeps growing is holding text that
+question 1 or 2 would have moved, and the fix is the move, not a larger number.
+
 ## The size budget a copy owns
 
 An agent tool reads the rendered body, and the budget is enforced per layer rather than as one ceiling,
