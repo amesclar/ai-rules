@@ -8,6 +8,7 @@ consumer receives, and each one is exercised the way a consumer runs it.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import sys
 import tempfile
@@ -144,6 +145,48 @@ class AScratchCopy(unittest.TestCase):
         problems, _ = rules.check(self.consumer)
         self.assertTrue(problems)
         self.assertIn("local", problems[0])
+
+    def _declare_override(self, text: str) -> None:
+        manifest_path = self.upstream / "manifest.json"
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        manifest["overridable"] = ["git"]
+        manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+        core = self.upstream / "core" / "01-git.md"
+        self.write_config({
+            **self.config,
+            "overrides": [{
+                "rule": "git",
+                "by": "the owner",
+                "approved": "2026-12-06",
+                "base_sha": hashlib.sha256(core.read_bytes()).hexdigest(),
+                "text": text,
+            }],
+        })
+
+    def test_an_override_fills_the_parameters_it_names(self) -> None:
+        core = self.upstream / "core" / "01-git.md"
+        text = core.read_text(encoding="utf-8").replace(
+            "Every change has a ticket in {tracker}.",
+            "Every change has a ticket in {tracker}, filed before the branch.",
+        )
+        self._declare_override(text)
+        self.sync()
+        body = (self.consumer / "AGENTS.md").read_text(encoding="utf-8")
+        self.assertIn("filed before the branch", body)
+        self.assertIn("a ticket in the issue tracker,", body)
+        self.assertNotIn("{tracker}", body)
+
+    def test_an_override_keeps_brace_text_it_does_not_name(self) -> None:
+        core = self.upstream / "core" / "01-git.md"
+        text = core.read_text(encoding="utf-8").replace(
+            "Every change has a ticket in {tracker}.",
+            "Every change has a ticket in {tracker}, shaped like {\"key\": \"value\"}.",
+        )
+        self._declare_override(text)
+        self.sync()
+        body = (self.consumer / "AGENTS.md").read_text(encoding="utf-8")
+        self.assertIn('{"key": "value"}', body)
+        self.assertNotIn("{tracker}", body)
 
     def test_a_copy_with_an_older_generator_refuses_to_sync(self) -> None:
         manifest = json.loads((self.upstream / "manifest.json").read_text(encoding="utf-8"))

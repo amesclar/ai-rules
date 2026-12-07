@@ -247,6 +247,11 @@ python -c 'import hashlib; print(hashlib.sha256(open(".rules/core/02-tests.md","
 agents read, so the next person sees what was replaced and who agreed. If the upstream later changes that
 rule, `sync` warns and the override comes back for review.
 
+Write `text` as the rule should read, and keep using the placeholders: it fills every parameter it names
+from `rules.json`, so `{trunk}` and `{project_key}` work in an override the way they work in the core.
+Anything else in braces is left as you wrote it — the override is yours, and it may be quoting JSON or a
+template of its own.
+
 ## 9. Keep it current
 
 Schedule the update workflow (`README.md`) or run `sync vX.Y.Z` by hand after a tag. Either way it
