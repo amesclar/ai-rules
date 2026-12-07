@@ -211,3 +211,7 @@ opt-in at the organisation level and invisible to the copy.
    changes, and run `python scripts/rules.py check` in a consumer pinned to this branch to prove the
    change renders.
 3. Two approvals from different groups, then a tag. A copy picks it up on its own schedule, never before.
+
+What may enter `core/` — and what belongs in `prose/`, a profile or a copy's own layer instead — is stated
+in [*What may enter core*](ONBOARDING.md#what-may-enter-core). A core change that fails that test is how a
+budget gets hit, and moving the text out is the fix.
