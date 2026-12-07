@@ -176,6 +176,19 @@ point at. Propose the file upstream as `profiles/<stack>.md`; when it lands, `sy
 warning goes away. Keep anything you added beyond the gates in `.rules/local/`, which never gets
 overwritten.
 
+### When the profile exists and still is not your stack
+
+A profile names one stack's commands, and a repository whose toolchain drifted from it — a different
+package manager, a different directory, a different coverage mechanism — should not adopt commands it
+does not run. That is what `"stack_profile": "local"` in `rules.json` is for: copy the profile as a
+starting point, correct it, and declare it yours. `sync` then leaves `.rules/stack.md` alone and records
+no hash for it, so the next re-pin cannot replace the commands your CI actually runs. The default is
+`upstream`, where `sync` re-vendors the profile at the tag and verifies its sha256, which is right for a
+repository whose gates really are the profile's.
+
+Say which one in the pull request that sets it, because it is the difference between following the tag
+and owning the file.
+
 ### The case that sent us here: a Python CLI
 
 The second run had to hand-write this file, and v0.2.0 ships the result as `profiles/python-cli.md`

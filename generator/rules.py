@@ -71,8 +71,20 @@ DEFAULT_BUDGETS = {"core": 14_000, "stack": 6_500, "local": 8_000, "total": 28_0
 
 CONFIG_KEYS = {
     "$comment", "upstream", "ref", "stack", "params", "targets", "overrides", "note",
-    "human", "budgets",
+    "human", "budgets", "stack_profile",
 }
+
+# `stack_profile` says where a copy's stack layer comes from: `upstream` (default) or `local`.
+#
+# `upstream` is the older behaviour: `sync` re-vendors the profile at the tag and records its hash, so
+# the copy follows the release. It is the default because a fresh copy has no stack file yet.
+#
+# `local` means `.rules/stack.md` is this repository's own file and `sync` leaves it alone. A profile
+# names one stack's gates, and a repository whose toolchain has drifted from the profile it started with
+# - a different package manager, a different directory, a different coverage mechanism - would otherwise
+# be forced to adopt commands it does not run, or to hand-edit a file whose sha256 `check` verifies. The
+# profile is still the starting point: copy it, correct it, and say so in rules.json.
+STACK_PROFILE_MODES = ("upstream", "local")
 REQUIRED_KEYS = ("upstream", "ref", "stack", "params", "targets")
 
 PLACEHOLDER = re.compile(r"\{([a-z][a-z0-9_]*)\}")
@@ -150,6 +162,11 @@ def load_config(root: Path = ROOT) -> dict:
     unknown = sorted(set(config) - CONFIG_KEYS)
     if unknown:
         raise RulesError(f"unknown key in {CONFIG}: {', '.join(unknown)}")
+    mode = config.get("stack_profile", "upstream")
+    if mode not in STACK_PROFILE_MODES:
+        raise RulesError(
+            f"stack_profile in {CONFIG} is '{mode}'; it is one of {', '.join(STACK_PROFILE_MODES)}"
+        )
     return config
 
 
@@ -468,7 +485,13 @@ def check(root: Path = ROOT) -> tuple[list[str], list[str]]:
     except RulesError as error:
         return [str(error)], []
     problems = vendored_problems(root, manifest)
-    if not manifest.get("profile"):
+    mode = load_config(root).get("stack_profile", "upstream")
+    if mode == "local":
+        warnings.append(
+            f"note: {STACK_PATH} is this copy's own layer (stack_profile: local); "
+            "keep it to commands and versions"
+        )
+    elif not manifest.get("profile"):
         warnings.append(f"warning: {STACK_PATH} is hand-written; propose it upstream as a profile")
     for path, content in outputs.items():
         label = _label(path, root)
@@ -539,8 +562,13 @@ def sync(root: Path = ROOT, ref: str | None = None) -> list[str]:
         stack_path = root / STACK_PATH
         prose_path = root / PROFILE_PROSE / "stack.md"
         profile = None
+        owned = config.get("stack_profile", "upstream") == "local"
         previous = _read_json(root / MANIFEST_PATH) if (root / MANIFEST_PATH).is_file() else {}
-        if stack in manifest.get("profiles", []):
+        if owned:
+            # The copy's own layer: the profile is a starting point it has already corrected, and
+            # re-vendoring it would replace commands the repository really runs with the tag's.
+            profile = previous.get("profile")
+        elif stack in manifest.get("profiles", []):
             source_file = source / "profiles" / f"{stack}.md"
             if not source_file.is_file():
                 raise RulesError(f"the upstream lists the profile {stack} but ships no file for it")
