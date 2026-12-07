@@ -39,8 +39,6 @@ make coverage       # the host tests with gcov, floor from rules.json
    pinned in `requirements.txt` is audited with `pip-audit -r requirements.txt`. A copy that keeps neither
    has nothing to audit and says so, rather than adding a scanner for an ecosystem it does not use.
 
-Run every command CI runs before you push.
-
 ## Tests
 
 - `loop()` reads pins, so the sketch itself is not testable on the host. Keep the logic it calls in

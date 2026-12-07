@@ -14,7 +14,7 @@ cd frontend && npm run lint && npm run typecheck && npm run test:coverage
 ```
 
 When dependencies change, add `pip-audit -r requirements.txt`, `pip-audit -r requirements-dev.txt` and
-`npm audit --audit-level=high`. Run every command CI runs before you push.
+`npm audit --audit-level=high`.
 
 ## Tests
 
