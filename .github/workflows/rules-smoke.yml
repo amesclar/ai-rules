@@ -5,10 +5,10 @@
 # release job cuts is exercised immediately: a scratch consumer copies the generator, points
 # `rules.json` at this repository and that tag, and runs `sync` and `check` there.
 #
-# The generator comes from wind-map, pinned to a commit. This repository ships rules, not the generator,
-# and a copy vendors `scripts/rules.py` from a repository that already has it, so the smoke test borrows
-# it the same way. Pinning the commit keeps a red run a statement about the tag rather than about
-# wind-map's main branch that day; moving the pin is a change to this workflow like any other.
+# The generator is this repository's own, checked out at the tag being tested (SCRUM-757). A copy
+# vendors `generator/rules.py` unchanged, so the smoke test uses exactly the file a consumer receives:
+# borrowing one from another repository would test that repository's generator against this tag, which
+# is how a tag could pass here and fail in every copy.
 #
 # The run fails; the tag is left alone. The release already exists, and the point is to know within
 # minutes, not to pretend a pushed tag can be un-pushed.
@@ -28,9 +28,7 @@ permissions:
   contents: read
 
 env:
-  GENERATOR_REPOSITORY: https://github.com/amesclar/wind-map
-  # wind-map's scripts/rules.py, the 0.1.0 generator version manifest.json declares.
-  GENERATOR_COMMIT: dc8c521d320688acdda1f6a1fabfd709446a9b07
+  GENERATOR_REPOSITORY: https://github.com/amesclar/ai-rules
 
 jobs:
   smoke:
@@ -58,15 +56,17 @@ jobs:
           echo "tag=${tag}" >> "$GITHUB_OUTPUT"
           echo "Smoke-testing ${tag}."
 
-      - name: Borrow the generator from wind-map
+      - name: Take the generator at the tag
+        env:
+          TAG: ${{ steps.tag.outputs.tag }}
         run: |
           set -euo pipefail
           git init --quiet "$RUNNER_TEMP/generator"
           git -C "$RUNNER_TEMP/generator" remote add origin "$GENERATOR_REPOSITORY"
-          git -C "$RUNNER_TEMP/generator" fetch --quiet --depth 1 origin "$GENERATOR_COMMIT"
+          git -C "$RUNNER_TEMP/generator" fetch --quiet --depth 1 origin "refs/tags/${TAG}"
           git -C "$RUNNER_TEMP/generator" checkout --quiet FETCH_HEAD
-          test -s "$RUNNER_TEMP/generator/scripts/rules.py"
-          echo "Borrowed scripts/rules.py at ${GENERATOR_COMMIT}."
+          test -s "$RUNNER_TEMP/generator/generator/rules.py"
+          echo "Took generator/rules.py at ${TAG}."
 
       - name: Build the scratch consumer
         working-directory: ${{ runner.temp }}
@@ -75,7 +75,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p consumer/scripts
-          cp generator/scripts/rules.py consumer/scripts/rules.py
+          cp generator/generator/rules.py consumer/scripts/rules.py
           python - <<'PY'
           import json, os, pathlib
 
@@ -125,4 +125,25 @@ jobs:
           assert tag in rendered.splitlines()[1], "AGENTS.md does not name the tag it was rendered from"
           assert "{project_key}" not in rendered, "the rendered rules still carry a placeholder"
           print(f"{len(upstream['files'])} vendored file(s) at {tag}, rendered and checked")
+          PY
+
+      - name: Prove it rendered one human page per rule file
+        working-directory: ${{ runner.temp }}/consumer
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import json, pathlib
+
+          # SCRUM-757: a rule change must reach a person as well as an agent, and the copy that forgot
+          # to write the human page has to fail its own check rather than be noticed later.
+          config = json.loads(pathlib.Path("rules.json").read_text())
+          directory = pathlib.Path(config.get("human", {}).get("dir", "docs/rules"))
+          pages = sorted(directory.glob("*.md"))
+          assert (directory / "README.md").is_file(), "the human index was not written"
+          assert len(pages) > 1, f"expected a page per rule file, found {[p.name for p in pages]}"
+          stack_page = directory / "stack-python-cli.md"
+          assert stack_page.is_file(), f"no human page for the vendored profile: {[p.name for p in pages]}"
+          body = stack_page.read_text()
+          assert "Gates" in body, "the profile's human page does not carry its rules"
+          print(f"{len(pages)} human page(s) written under {directory}")
           PY

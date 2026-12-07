@@ -44,18 +44,22 @@ of the split is that only part of it is yours to change.
 
 ## 2. Copy the generator
 
-`scripts/rules.py` — about 400 lines, standard library only, no dependency to install, and it runs on
-Python 3.9 or newer.
+`generator/rules.py` in this repository is the canonical generator — about 600 lines, standard library
+only, no dependency to install, and it runs on Python 3.9 or newer. Copy it at the tag you are going to
+pin, into `scripts/rules.py` in your own repository:
 
 ```bash
 mkdir -p scripts
-# from a repository that already has it, or from the copy upstream publishes in its own docs
-cp ../wind-map/scripts/rules.py scripts/rules.py
+curl -fsSL "https://raw.githubusercontent.com/amesclar/ai-rules/vX.Y.Z/generator/rules.py" \
+  -o scripts/rules.py
 chmod +x scripts/rules.py
 ```
 
-The generator is code inside your repository: review it, and pin your upgrade of it to a pull request
-of its own. It is the one file whose update is not part of the rule diff.
+Copy it unchanged. The file is code inside your repository, so you review it like any other, but its
+upgrade is a pull request of its own and never an edit: it is the one file whose update is not part of
+the rule diff. `manifest.json` declares the generator version that tag needs (`generator`), and a copy
+whose `scripts/rules.py` reports an older `GENERATOR_VERSION` refuses to `sync` with an error naming
+both numbers, rather than rendering half the output.
 
 Check `.gitignore` before the first run. The generator leaves `__pycache__/` and `*.py[cod]` next to
 `scripts/`, and the commands in steps 3–5 leave the rest of your toolchain's litter — `.venv/`,
@@ -367,38 +371,71 @@ the two tags before merging it. The tools' own `README.md` carry what each half 
 `extra` object, the router's settings — and `profiles/python-react.md` and `profiles/node-react.md`
 state the two placements.
 
+## How a rule change reaches both readings
+
+One layer file is the only thing anybody edits. `render` reads every layer once and writes two kinds of
+output from it, so a machine and a person cannot be shown two different rules:
+
+```
+.rules/core/*.md, .rules/stack.md, .rules/group/*.md, .rules/local/*.md   <- the only source
+        |
+        +-- machine targets   AGENTS.md, CLAUDE.md, GEMINI.md, .kiro/..., .freebuff/rules.md
+        +-- human pages       docs/rules/<layer>.md   (the rule, then that layer's prose)
+```
+
+So the answer to "I changed a rule" is the same four steps every time:
+
+1. **Edit the layer, never a generated file.** The rule goes in `.rules/local/`, `.rules/group/`, or
+   `.rules/stack.md`; the reason, history and measured numbers go in `.rules/prose/<stem>.md`, which is
+   appended to that layer's human page and is never rendered into an agent's copy.
+2. **`python scripts/rules.py render`.** One run writes every machine target and every human page for
+   the layers that changed; `docs/rules/README.md` indexes them.
+3. **`python scripts/rules.py check`.** It fails on a stale machine target, a stale human page, a
+   hand-edited vendored file, or a layer over its budget — so a change cannot update one reading and
+   forget the other.
+4. **Commit both readings in one pull request.** The rule diff a reviewer reads is the layer, the
+   regenerated targets and the human page together; CI is what makes forgetting one impossible.
+
+A rule change that comes from this repository arrives in a copy as a `rules: update to vX.Y.Z` pull
+request: the vendored layers and `manifest.json` move, then `sync` renders both readings there.
+
 ## The size budget a copy owns
 
-Freebuff reads at most 64,000 characters of `.freebuff/rules.md`, and `rules.py` enforces that `limit`:
-a render whose content is longer fails with `RulesError` and writes nothing. It is the only ceiling in
-the system, and three layers spend it at once — the vendored core and profile, your `.rules/stack.md`,
-and your `.rules/group/` and `.rules/local/` files.
+An agent tool reads the rendered body, and the budget is enforced per layer rather than as one ceiling,
+because a single ceiling lets one layer spend what the others need. `rules.json` sets the numbers
+(copy-specific, overridable) and `check` fails with the layer named:
 
-| Layer | Comes from | At v0.2.8 | Holds |
+| Layer | Comes from | Budget | Holds |
 | :--- | :--- | ---: | :--- |
-| core and profile | this repository | 15,038 – 18,000 chars | policy, and the commands that satisfy it |
-| `.rules/stack.md` | your copy | — | the commands, versions and stack facts only this repository has |
-| `.rules/group/`, `.rules/local/` | your copy | — | rules that are not policy, and this repository's exceptions |
+| core | this repository | 14,000 chars | policy, and the commands that satisfy it |
+| profile / `.rules/stack.md` | this repository, then your copy | 6,500 chars | the commands, versions and stack facts |
+| group and local | your copy | 8,000 chars | rules that are not policy, and this repository's exceptions |
+| **total rendered body** | all of the above | **28,000 chars** | what every agent tool reads |
 
-The vendored body is a quarter to just under a third of the ceiling; the rest is yours. Every copy that has run out
-of room ran out in the two layers it writes itself: `sailboat-race-routing` sat at 64,554 characters with
-44,813 in `.rules/stack.md` and 5,990 in `.rules/local/`, twelve times the vendored text it was extending.
+The prose is not in those numbers. It lives in `.rules/prose/<stem>.md` and reaches only the human page,
+which has no ceiling — which is what makes a rule file small enough to keep and a document rich enough
+to read.
 
-So budget the rendered file at **48,000 characters**, leaving 16,000 — a page and a half — for rules not
-yet written, and hold the two layers to it:
+Every copy that has run out of room ran out in a layer it wrote itself, and always for the same reason:
+the rule file had become a document. `sailboat-race-routing` sat at 64,554 characters with 44,813 in
+`.rules/stack.md`, twelve times the vendored text it was extending; moving that narrative to
+`.rules/prose/stack.md` and keeping the obligations took the same copy to 24,667 with no rule lost.
+
+So:
 
 - **Do not restate the core.** If a sentence here repeats a rule the core already states, delete one of
-  them: the profile you vendored is two thirds of the shipped body, and a fact written twice is the first
-  thing to cut when the render refuses.
+  them: a fact written twice is the first thing to cut.
 - **A fact lives in one layer.** A stack fact goes in `.rules/stack.md`, a rule for this repository in
   `.rules/local/`, a rule for the group in `.rules/group/`. The same fact in two of them is drift waiting
   for the second edit.
-- **The stack layer is commands and versions, not prose.** What a command is, why it exists and what fails
-  the build belong in the profile upstream, not in the copy.
-- **When the render refuses, cut your own text — never the vendored files.** A hand-edited `.rules/core/`
-  file fails `check` on its sha256, so the edit that makes room is the one you would have to revert.
+- **The stack layer is commands and versions, not prose.** What a command is, why it exists and what
+  fails the build belong in `.rules/prose/stack.md`, which a person reads.
+- **When the render refuses, move the explanation, then cut your own text — never the vendored files.** A
+  hand-edited `.rules/core/` file fails `check` on its sha256, so the edit that makes room is the one you
+  would have to revert.
 - **Measure rather than guess:** `python scripts/rules.py render` then
-  `wc -c .freebuff/rules.md`, before and after the change, and put the two numbers in the pull request.
+  `wc -c .freebuff/rules.md docs/rules/*.md`, before and after the change, and put the numbers in the
+  pull request.
 
 ## Starting a new repository
 
