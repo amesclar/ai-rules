@@ -53,7 +53,7 @@ import tempfile
 from collections.abc import Iterator
 from pathlib import Path
 
-GENERATOR_VERSION = "0.2.0"
+GENERATOR_VERSION = "0.2.1"
 ROOT = Path(__file__).resolve().parents[1]
 
 CONFIG = Path("rules.json")
@@ -93,9 +93,7 @@ RULE_ID = re.compile(r"<!--\s*rule:\s*([a-z][a-z0-9-]*)\s*-->")
 USAGE = "usage: python scripts/rules.py [sync [REF] | render | check]"
 
 HEADER = """\
-<!-- GENERATED FILE. Do not edit by hand. -->
-<!-- Source of truth: the .rules/ layers (core at {upstream} {ref}, stack {stack}, then group and local).
-     Change a rule there, then run: python scripts/rules.py render -->
+<!-- GENERATED FILE. Do not edit by hand: change the .rules/ layers at {upstream} {ref} for {stack}, then run: python scripts/rules.py render -->
 
 # Project rules for AI coding tools
 
@@ -397,9 +395,9 @@ def render_body(root: Path, config: dict, manifest: dict) -> tuple[str, list[str
     layers, warnings = render_layers(root, config, manifest)
     parts = [HEADER.format(upstream=config["upstream"], ref=config["ref"], stack=config["stack"])]
     for layer in layers:
-        provenance = f"<!-- from {layer['label']}"
+        provenance = f"<!-- {layer['label']}"
         provenance += f"; {layer['note']} -->" if layer["note"] else " -->"
-        parts.append(f"\n{provenance}\n\n{layer['machine']}\n")
+        parts.append(f"\n{provenance}\n{layer['machine']}\n")
     return "".join(parts), warnings
 
 

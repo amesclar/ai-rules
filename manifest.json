@@ -1,6 +1,6 @@
 {
-  "version": "0.2.13",
-  "generator": "0.2.0",
+  "version": "0.2.14",
+  "generator": "0.2.1",
   "core": [
     "01-git.md",
     "02-tests.md",

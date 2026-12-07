@@ -199,6 +199,14 @@ class AScratchCopy(unittest.TestCase):
         self.assertIn('{"key": "value"}', body)
         self.assertNotIn("{tracker}", body)
 
+    def test_the_body_names_each_layer_without_a_header_block(self) -> None:
+        """One header comment and one short marker per layer, so a copy spends its bytes on rules."""
+        self.sync()
+        body = (self.consumer / "AGENTS.md").read_text(encoding="utf-8")
+        self.assertEqual(body.count("<!-- GENERATED FILE"), 1)
+        self.assertIn("<!-- .rules/core/01-git.md -->", body)
+        self.assertNotIn("<!-- from ", body)
+
     def test_a_copy_with_an_older_generator_refuses_to_sync(self) -> None:
         manifest = json.loads((self.upstream / "manifest.json").read_text(encoding="utf-8"))
         manifest["generator"] = "99.0.0"
