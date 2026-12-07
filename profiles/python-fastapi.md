@@ -14,8 +14,6 @@ pip-audit -r requirements.txt            # runtime dependencies
 pip-audit -r requirements-dev.txt         # test and lint tooling, audited too
 ```
 
-Run every command CI runs before you push.
-
 ## Tests
 
 - `pytest` and `pytest-asyncio`; tests in `tests/`, mirroring the application package.

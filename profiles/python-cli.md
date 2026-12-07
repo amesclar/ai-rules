@@ -24,8 +24,7 @@ The build gate is where they differ.
   fixture pair, for example `python3 <module>.py --dir tests/data`.
 
 When the tool has dependencies at all, add `pip-audit`: over the installed environment for the
-packaged layout, or against the compiled dev pins for the single-module layout. Run every command
-CI runs before you push.
+packaged layout, or against the compiled dev pins for the single-module layout.
 
 The Python suite is this profile's backend gate; its threshold is `backend_coverage` in `rules.json`.
 

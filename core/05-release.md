@@ -9,16 +9,13 @@
   The hash is the build's `GIT_SHA` argument when the build sets one, otherwise
   `git rev-parse --short HEAD` from the checkout, and when there is neither the reported version is
   plain `VERSION`: no hash is invented. A health endpoint and anything the interface displays report
-  the composed value; nothing writes it back into `VERSION`, and a tag is `v` plus `VERSION` with no
-  hash in it.
-- **Keep the manifests in sync with it** using the mechanism the stack profile names. A test fails when
-  they disagree, including when the version the build reports and `VERSION` disagree, and the version
-  is never hardcoded in code or markup: the build reads the file.
+  the composed value; nothing writes it back into `VERSION`.
+- **Keep the manifests in sync with it** using the mechanism the stack profile names, with a test that
+  fails when they disagree. The version is never hardcoded in code or markup: the build reads the file.
 - **Release notes for every release,** one file per version, covering features, fixes, performance and
   rules, committed with the version bump. A release whose notes are missing is not a release.
 - **Tag from the release branch,** `v` plus the contents of `VERSION`, with the notes as the tag message.
-- **Dependency updates ride the next release.** They merge into `{trunk}` like any other change, and
-  `{trunk}` deploys nothing.
+- **Dependency updates ride the next release:** they merge into `{trunk}` like any other change.
 - **A security fix may go straight to production:** cherry-pick the bump onto a
   `fix/{project_key}-123-<description>` branch from `{release_branch}`, open the pull request against
   `{release_branch}`, and cut a patch release so the image tag and the health endpoint stay traceable.

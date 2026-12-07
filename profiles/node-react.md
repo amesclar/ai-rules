@@ -15,8 +15,6 @@ npm run test:coverage    # vitest with the thresholds in vitest.config.ts
 npm audit --audit-level=high   # the whole tree, development tooling included
 ```
 
-Run every command CI runs before you push.
-
 ## Tests
 
 - Vitest and React Testing Library; tests beside the component as `.test.tsx` or `.spec.tsx`.

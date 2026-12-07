@@ -367,6 +367,39 @@ the two tags before merging it. The tools' own `README.md` carry what each half 
 `extra` object, the router's settings — and `profiles/python-react.md` and `profiles/node-react.md`
 state the two placements.
 
+## The size budget a copy owns
+
+Freebuff reads at most 64,000 characters of `.freebuff/rules.md`, and `rules.py` enforces that `limit`:
+a render whose content is longer fails with `RulesError` and writes nothing. It is the only ceiling in
+the system, and three layers spend it at once — the vendored core and profile, your `.rules/stack.md`,
+and your `.rules/group/` and `.rules/local/` files.
+
+| Layer | Comes from | At v0.2.8 | Holds |
+| :--- | :--- | ---: | :--- |
+| core and profile | this repository | 15,038 – 18,000 chars | policy, and the commands that satisfy it |
+| `.rules/stack.md` | your copy | — | the commands, versions and stack facts only this repository has |
+| `.rules/group/`, `.rules/local/` | your copy | — | rules that are not policy, and this repository's exceptions |
+
+The vendored body is a quarter to just under a third of the ceiling; the rest is yours. Every copy that has run out
+of room ran out in the two layers it writes itself: `sailboat-race-routing` sat at 64,554 characters with
+44,813 in `.rules/stack.md` and 5,990 in `.rules/local/`, twelve times the vendored text it was extending.
+
+So budget the rendered file at **48,000 characters**, leaving 16,000 — a page and a half — for rules not
+yet written, and hold the two layers to it:
+
+- **Do not restate the core.** If a sentence here repeats a rule the core already states, delete one of
+  them: the profile you vendored is two thirds of the shipped body, and a fact written twice is the first
+  thing to cut when the render refuses.
+- **A fact lives in one layer.** A stack fact goes in `.rules/stack.md`, a rule for this repository in
+  `.rules/local/`, a rule for the group in `.rules/group/`. The same fact in two of them is drift waiting
+  for the second edit.
+- **The stack layer is commands and versions, not prose.** What a command is, why it exists and what fails
+  the build belong in the profile upstream, not in the copy.
+- **When the render refuses, cut your own text — never the vendored files.** A hand-edited `.rules/core/`
+  file fails `check` on its sha256, so the edit that makes room is the one you would have to revert.
+- **Measure rather than guess:** `python scripts/rules.py render` then
+  `wc -c .freebuff/rules.md`, before and after the change, and put the two numbers in the pull request.
+
 ## Starting a new repository
 
 Written for the repository that is new, and for the tool that two repositories now need:
