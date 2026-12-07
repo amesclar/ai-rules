@@ -37,6 +37,10 @@ ai-rules/
 │   ├── python-react.md            both in one repository
 │   ├── arduino-uno.md             Arduino Uno sketch: compile at a pin, arduino-lint, host tests
 │   └── generic.md                 no toolchain named: the four gates, written by the group
+├── generator/
+│   └── rules.py                   the canonical generator: a copy vendors it unchanged (0.2.0)
+├── tests/
+│   └── test_generator.py          what the generator promises: budgets, one human page per rule file
 ├── manifest.json                  version, profiles, overridable rule ids, parameter schema and floors
 ├── CODEOWNERS                     one maintainer per group; two groups for core/ and manifest.json
 ├── .github/
@@ -59,8 +63,9 @@ list](docs/adoption-punch-list.md) and [the readiness scorecard](docs/adoption-s
 
 ## Copying it into a repository
 
-1. Copy `scripts/rules.py` from a repository that already has it, or from this repository's consumer
-   guide (`ONBOARDING.md`). The generator is stdlib-only, so it needs no dependency and no install.
+1. Copy [`generator/rules.py`](generator/rules.py) from this repository at the tag you are pinning, into
+   `scripts/rules.py` in yours, unchanged. It is stdlib-only, so it needs no dependency and no install,
+   and it is the only file whose upgrade is a pull request of its own rather than part of the rule diff.
 2. Write `rules.json` at the repository root. The whole state of the copy is this file:
 
    ```json
@@ -92,9 +97,11 @@ list](docs/adoption-punch-list.md) and [the readiness scorecard](docs/adoption-s
    `targets` lists the files your agent tools read; add a line when you adopt another tool. `variant`
    is `rules` for the shared body and `freebuff` for the Freebuff copy, which can append a skill and hook
    inventory (`{"skills": ".agents/skills", "hooks": ".kiro/hooks"}`) and carries a `limit`.
-3. `python scripts/rules.py sync` — vendors `core/` and your profile into `.rules/`, writes
-   `.rules/upstream.json` (the manifest at the tag, with the sha256 of every vendored file) and renders
-   every target.
+3. `python scripts/rules.py sync` — vendors `core/` and your profile (and its `prose/` half, when the
+   tag ships one) into `.rules/`, writes `.rules/upstream.json` (the manifest at the tag, with the sha256
+   of every vendored file) and renders every target plus one human page per rule file under
+   `docs/rules/`. Both readings come from the same layers in the same run, and `check` fails when either
+   is stale, so a rule change cannot update one and forget the other.
 4. `python scripts/rules.py check` — must exit 0. Wire it into CI by calling the reusable workflow:
 
    ```yaml

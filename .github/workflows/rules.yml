@@ -60,6 +60,30 @@ jobs:
           print(f"manifest.json v{version}: {len(manifest.get('core', []))} core files and {len(listed)} profiles agree with disk")
           PY
 
+      - name: The generator is the version the manifest declares
+        run: |
+          python - <<'PY'
+          import json, pathlib, re, sys
+
+          # SCRUM-757: a copy refuses to sync when its generator is older than the `generator` the
+          # manifest declares, so the two numbers disagreeing here would make every consumer's error
+          # point at a release that never shipped the file.
+          manifest = json.loads(pathlib.Path("manifest.json").read_text())
+          text = pathlib.Path("generator/rules.py").read_text()
+          match = re.search(r'GENERATOR_VERSION\s*=\s*"([^"]+)"', text)
+          if not match:
+              sys.exit("generator/rules.py declares no GENERATOR_VERSION")
+          if match.group(1) != manifest.get("generator"):
+              sys.exit(
+                  f"generator/rules.py is {match.group(1)}, "
+                  f"manifest.json declares {manifest.get('generator')}"
+              )
+          print(f"generator {match.group(1)} matches manifest.json v{manifest.get('version')}")
+          PY
+
+      - name: The generator keeps its promises
+        run: python3 -m unittest discover -s tests
+
       - name: The samples carry no literal version
         run: |
           python - <<'PY'
