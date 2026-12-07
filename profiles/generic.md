@@ -3,7 +3,7 @@
 # Stack profile: generic (no toolchain named)
 
 For a repository whose stack has no upstream profile yet. It names the four gates every stack has, and
-no command for them: that is the point of splitting policy from mechanism.
+no command for them.
 
 ## Gates
 
@@ -16,19 +16,19 @@ profile. The four gates are:
 4. **Audit** the dependencies of every ecosystem the repository uses.
 
 A profile that names no gates cannot satisfy the completion rule, so `generic` is a starting point, not
-an answer: replace it, and propose the profile upstream when it works.
+an answer: replace it and propose yours upstream when it works.
 
-This profile also declares no coverage gate. When your stack has one, write its threshold in
-`.rules/stack.md` and name the gate in a `coverage-gates` line of the profile you propose upstream.
+This profile declares no coverage gate. When your stack has one, write its threshold in `.rules/stack.md`
+and name the gate in a `coverage-gates` line of the profile you propose upstream.
 
 ## Tests
 
 - Tests live beside the code they cover, in the runner the project already uses.
 - Mock every external network call; a test never touches production state or a shared cache.
-- A path only a real browser, database or device can reach belongs in an integration suite, run against
-  a built artifact with the outside world stubbed.
+- A path only a real browser, database or device reaches belongs in an integration suite, run against a
+  built artifact with the outside world stubbed.
 
 ## Dependencies
 
-- One lockfile per ecosystem, committed, installed by the lockfile, never edited by hand.
+- One lockfile per ecosystem, committed, installed by it, never edited by hand.
 - The audit runs over the whole tree, development tooling included.
