@@ -19,6 +19,13 @@ placeholders from `rules.json`; it does not rewrite them.
   option in the tracker's field configuration first, and the value is set once it exists.
 - **The value comes from the ticket, not from the checkout.** The repository is the one that owns the code
   the ticket changes; the repository the working copy happens to be is not evidence of it.
+- **A change that spans repositories gets one ticket per repository,** never one ticket merged in
+  several: each carries its own `System` value, its own estimate and its own acceptance criteria, written
+  against that repository's copy of the work.
+- **One repository keeps one ticket.** The floor is one per repository touched; it is not a reason to
+  split single-repository work.
+- **The umbrella stays open until every child is Done.** List each child and its estimate on an unpointed
+  epic, and close it only after a read of its children shows all of them Done.
 - **The ticket appears in the branch, the commit and the pull request.** The project key is
   `{project_key}`.
 - **Branch naming:** `feature/{project_key}-123-<description>` or `fix/{project_key}-123-<description>`,

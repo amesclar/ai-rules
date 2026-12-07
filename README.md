@@ -25,7 +25,7 @@ its own group and local layers, and **overrides** a rule only where this reposit
 ```text
 ai-rules/
 ├── core/                          one file per rule group, each carrying <!-- rule: <stable-id> -->
-│   ├── 01-git.md                  tickets, branches, estimates, epics, dependency links
+│   ├── 01-git.md                  tickets (one per repository), branches, estimates, epics, links
 │   ├── 02-tests.md                tests, gates, coverage ratchet, generated files
 │   ├── 03-docs.md                 documentation moves with the change
 │   ├── 04-review.md               the release review: cadence, checklist, the one line
