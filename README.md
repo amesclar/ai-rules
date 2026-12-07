@@ -162,6 +162,10 @@ permission the version it vendored did not ship. Policy that protects the projec
 ```
 
 - `text` replaces the whole rule body, so write it complete, not as a patch.
+- `text` still fills the parameters it names from `rules.json`, so an override can keep `{trunk}` and
+  `{project_key}` instead of hardcoding this repository's values. Brace text that is not a declared
+  parameter is left exactly as written, because an override is your prose and may quote JSON or a
+  template of its own.
 - `approved` is the link that authorised it; `check` fails without one.
 - `by` names the file the group discussed it in, and the rendered file keeps the provenance in the rule
   body the agents read: `<!-- overridden: tests by .rules/group/api.md (https://…/issues/12) -->`.

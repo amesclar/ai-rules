@@ -148,6 +148,16 @@ def _substitute(text: str, params: dict[str, str]) -> str:
     return PLACEHOLDER.sub(replace, text)
 
 
+def _substitute_override(text: str, params: dict[str, str]) -> str:
+    """Fill the placeholders an override names, leaving any other brace text as the copy wrote it.
+
+    An override is copy-authored prose, so unlike the vendored core it may legitimately contain braces
+    it did not mean as placeholders - a JSON snippet, a template fragment. A declared parameter is
+    filled; anything else stays exactly as written.
+    """
+    return PLACEHOLDER.sub(lambda match: params.get(match.group(1), match.group(0)), text)
+
+
 def _strip_comments(text: str) -> str:
     """Return a layer with its leading provenance comments removed, for a human page that names them."""
     return re.sub(r"\A(?:<!--.*?-->\s*\n)+", "", text, flags=re.S)
@@ -336,7 +346,7 @@ def render_layers(root: Path, config: dict, manifest: dict) -> tuple[list[dict],
     for rule, (label, text) in core.items():
         if rule in declared:
             entry = declared[rule]
-            body = entry["text"].strip()
+            body = _substitute_override(entry["text"], params).strip()
             note = f"overridden, approved at {entry['approved']}"
             source = f"{label}, overridden by {entry['by']} ({entry['approved']})"
         else:
