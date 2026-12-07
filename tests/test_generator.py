@@ -176,6 +176,17 @@ class AScratchCopy(unittest.TestCase):
         self.assertIn("a ticket in the issue tracker,", body)
         self.assertNotIn("{tracker}", body)
 
+    def test_an_override_names_itself_in_the_machine_body(self) -> None:
+        core = self.upstream / "core" / "01-git.md"
+        self._declare_override(core.read_text(encoding="utf-8"))
+        self.sync()
+        body = (self.consumer / "AGENTS.md").read_text(encoding="utf-8")
+        self.assertIn(
+            "<!-- overridden: git by the owner (2026-12-06) -->",
+            body,
+            "a replaced rule must say so where the agents read it",
+        )
+
     def test_an_override_keeps_brace_text_it_does_not_name(self) -> None:
         core = self.upstream / "core" / "01-git.md"
         text = core.read_text(encoding="utf-8").replace(
